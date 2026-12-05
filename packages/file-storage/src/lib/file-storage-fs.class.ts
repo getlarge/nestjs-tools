@@ -138,7 +138,7 @@ export class FileStorageLocal implements FileStorage {
     const { filePath, request } = args;
     const fileName = await this.transformFilePath(filePath, MethodTypes.DELETE, request);
     return new Promise((resolve, reject) =>
-      unlink(fileName, (err) => (err && err.message === 'EENOENT' ? reject(err) : resolve(true))),
+      unlink(fileName, (err) => (err && err.code !== 'ENOENT' ? reject(err) : resolve(true))),
     );
   }
 

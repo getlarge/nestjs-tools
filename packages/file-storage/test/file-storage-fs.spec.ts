@@ -73,10 +73,26 @@ describe(description, () => {
   it('deleteFile deletes a file', async () => {
     await using file = await createDummyFile(fileStorage);
     //
-    await fileStorage.deleteFile({ filePath: file.filePath });
+    await expect(fileStorage.deleteFile({ filePath: file.filePath })).resolves.toBe(true);
     //
     const oldFileExists = await fileStorage.fileExists({ filePath: file.filePath });
     expect(oldFileExists).toBe(false);
+  });
+
+  it('deleteFile succeeds when the file does not exist', async () => {
+    await expect(fileStorage.deleteFile({ filePath: randomUUID() })).resolves.toBe(true);
+  });
+
+  it('deleteFile rejects when the path is a directory and leaves it intact', async () => {
+    const dirPath = randomUUID();
+    await mkdir(`${fsStoragePath}/${dirPath}`);
+
+    try {
+      await expect(fileStorage.deleteFile({ filePath: dirPath })).rejects.toThrow();
+      await expect(fileStorage.fileExists({ filePath: dirPath })).resolves.toBe(true);
+    } finally {
+      await fileStorage.deleteDir({ dirPath });
+    }
   });
 
   it('uploadStream uploads a file', async () => {

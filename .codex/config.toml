@@ -1,11 +1,3 @@
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
 approvals_reviewer = "auto_review"
-
-[mcp_servers.legreffier]
-url = "https://mcp.themolt.net/mcp"
-
-[mcp_servers.legreffier.env_http_headers]
-X-Client-Id = "LEGREFFIER_CLIENT_ID"
-X-Client-Secret = "LEGREFFIER_CLIENT_SECRET"
-

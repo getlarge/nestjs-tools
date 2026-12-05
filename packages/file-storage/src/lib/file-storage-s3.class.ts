@@ -1,7 +1,13 @@
-import type { DeleteObjectsCommandInput, ListObjectsCommandInput, ListObjectsCommandOutput } from '@aws-sdk/client-s3';
+import type {
+  DeleteObjectsCommandInput,
+  ListObjectsCommandInput,
+  ListObjectsCommandOutput,
+  S3,
+} from '@aws-sdk/client-s3';
 import type { Options as UploadOptions } from '@aws-sdk/lib-storage';
-import { PassThrough, Readable } from 'node:stream';
+import { PassThrough, Readable, Writable } from 'node:stream';
 
+import { abortable, cancellableStream, uploadCompletion } from './cancellation';
 import type { FileStorage } from './file-storage.class';
 import type { FileStorageConfig, FileStorageConfigFactory } from './file-storage.types';
 import type {
@@ -23,7 +29,7 @@ import { loadPackage } from './helpers';
 import { FileStorageWritable, MethodTypes, Request } from './types';
 
 function config(setup: FileStorageS3Setup) {
-  const { bucket, maxPayloadSize, credentials, endpoint, forcePathStyle, logger } = setup;
+  const { bucket, maxPayloadSize, credentials, endpoint, forcePathStyle, logger, clientOptions } = setup;
   const region = setup.region ?? FileStorageS3.extractRegionFromEndpoint(endpoint ?? '');
   if (!region) {
     throw new Error(
@@ -34,6 +40,7 @@ function config(setup: FileStorageS3Setup) {
   const loaderFn = (): { S3: typeof import('@aws-sdk/client-s3').S3 } => require('@aws-sdk/client-s3');
   const { S3 } = loadPackage('@aws-sdk/client-s3', FileStorageS3.name, loaderFn);
   const s3 = new S3({
+    ...clientOptions,
     /**
      * We cannot really make calls without credentials unless we use a workaround
      * @see https://github.com/aws/aws-sdk-js-v3/issues/2321
@@ -121,64 +128,137 @@ export class FileStorageS3 implements FileStorage {
   }
 
   async fileExists(args: FileStorageS3FileExists): Promise<boolean> {
+    args.signal?.throwIfAborted();
     const { filePath, options = {}, request } = args;
     const { s3, bucket: Bucket } = this.config;
-    const Key = await this.transformFilePath(filePath, MethodTypes.READ, request, options);
+    const Key = await abortable(args.signal, () =>
+      this.transformFilePath(filePath, MethodTypes.READ, request, options),
+    );
     try {
-      await s3.headObject({ ...options, Key, Bucket });
+      await abortable(args.signal, () => s3.headObject({ ...options, Key, Bucket }, { abortSignal: args.signal }));
       return true;
     } catch {
+      args.signal?.throwIfAborted();
       return false;
     }
   }
 
   async moveFile(args: FileStorageS3MoveFile): Promise<void> {
+    args.signal?.throwIfAborted();
     const { filePath, newFilePath, options = {}, request } = args;
     const { s3, bucket: Bucket } = this.config;
-    const Key = await this.transformFilePath(filePath, MethodTypes.READ, request, options);
-    const newKey = await this.transformFilePath(newFilePath, MethodTypes.WRITE, request, options);
-    await s3.copyObject({ ...options, Bucket, CopySource: `${Bucket}/${Key}`, Key: newKey });
-    await s3.deleteObject({ ...options, Key, Bucket });
+    const Key = await abortable(args.signal, () =>
+      this.transformFilePath(filePath, MethodTypes.READ, request, options),
+    );
+    const newKey = await abortable(args.signal, () =>
+      this.transformFilePath(newFilePath, MethodTypes.WRITE, request, options),
+    );
+    await abortable(args.signal, () =>
+      s3.copyObject({ ...options, Bucket, CopySource: `${Bucket}/${Key}`, Key: newKey }, { abortSignal: args.signal }),
+    );
+    await abortable(args.signal, () => s3.deleteObject({ ...options, Key, Bucket }, { abortSignal: args.signal }));
   }
 
-  private async upload(options: UploadOptions['params']) {
+  private async upload(options: UploadOptions['params'], signal?: AbortSignal) {
+    signal?.throwIfAborted();
     const { s3, bucket: Bucket } = this.config;
     const { Upload } = await loadPackage(
       '@aws-sdk/lib-storage',
       FileStorageS3.name,
       () => import('@aws-sdk/lib-storage'),
     );
-    return new Upload({ client: s3, params: { ...options, Bucket } }).done();
+    const { AbortMultipartUploadCommand } = await loadPackage(
+      '@aws-sdk/client-s3',
+      FileStorageS3.name,
+      () => import('@aws-sdk/client-s3'),
+    );
+    signal?.throwIfAborted();
+    const controller = new AbortController();
+    let failure: unknown;
+    const onAbort = () => controller.abort(signal?.reason);
+    signal?.addEventListener('abort', onAbort, { once: true });
+    // Upload does not forward its abortController to in-flight SDK requests.
+    // Cancel sibling parts on the first failure, while permitting remote cleanup.
+    const client = Object.create(s3) as S3;
+    client.send = ((command: Parameters<S3['send']>[0]) => {
+      if (command instanceof AbortMultipartUploadCommand) return s3.send(command);
+      return s3.send(command, { abortSignal: controller.signal }).catch((error) => {
+        if (!controller.signal.aborted) {
+          failure = error;
+          controller.abort(error);
+        }
+        throw error;
+      });
+    }) as S3['send'];
+    try {
+      return await abortable(signal, () =>
+        new Upload({
+          client,
+          abortController: controller,
+          params: { ...options, Bucket },
+        }).done(),
+      );
+    } catch (error) {
+      throw failure ?? error;
+    } finally {
+      signal?.removeEventListener('abort', onAbort);
+    }
   }
 
   async uploadFile(args: FileStorageS3UploadFile): Promise<void> {
+    args.signal?.throwIfAborted();
     const { filePath, content, options = {}, request } = args;
     const { bucket: Bucket } = this.config;
-    const Key = await this.transformFilePath(filePath, MethodTypes.WRITE, request, options);
-    await this.upload({ ...options, Bucket, Key, Body: content });
+    const Key = await abortable(args.signal, () =>
+      this.transformFilePath(filePath, MethodTypes.WRITE, request, options),
+    );
+    await this.upload({ ...options, Bucket, Key, Body: content }, args.signal);
   }
 
   async uploadStream(args: FileStorageS3UploadStream): Promise<FileStorageWritable> {
+    args.signal?.throwIfAborted();
     const { filePath, options = {}, request } = args;
-    const Key = await this.transformFilePath(filePath, MethodTypes.WRITE, request, options);
+    const Key = await abortable(args.signal, () =>
+      this.transformFilePath(filePath, MethodTypes.WRITE, request, options),
+    );
     const { bucket: Bucket } = this.config;
-    const writeStream = new PassThrough();
-    this.upload({ ...options, Bucket, Key, Body: writeStream })
-      .then(() => {
-        writeStream.emit('done');
-      })
-      .catch((err) => {
-        writeStream.emit('done', err);
-      });
-
-    return writeStream;
+    const body = new PassThrough();
+    const controller = new AbortController();
+    // The returned writable waits for S3 acknowledgement in _final. A small
+    // pipeline cannot report success before the remote upload finishes.
+    const stream = new Writable({
+      write: (chunk, encoding, callback) => {
+        body.write(chunk, encoding, callback);
+      },
+      final: (callback) => {
+        body.end();
+        void upload.then(() => callback(), callback);
+      },
+      destroy: (error, callback) => {
+        controller.abort(error ?? undefined);
+        body.destroy(error ?? undefined);
+        callback(error);
+      },
+    });
+    // An abort can precede the SDK starting to consume the body.
+    body.on('error', () => undefined);
+    const result = uploadCompletion(stream, args.signal);
+    const upload = this.upload({ ...options, Bucket, Key, Body: body }, controller.signal);
+    void upload.catch((error) => stream.destroy(error));
+    return result;
   }
 
   async downloadFile(args: FileStorageS3DownloadFile): Promise<Buffer> {
+    args.signal?.throwIfAborted();
     const { filePath, options = {}, request } = args;
-    const Key = await this.transformFilePath(filePath, MethodTypes.READ, request, options);
+    const Key = await abortable(args.signal, () =>
+      this.transformFilePath(filePath, MethodTypes.READ, request, options),
+    );
     const { s3, bucket: Bucket } = this.config;
-    const readable = (await s3.getObject({ ...options, Bucket, Key })).Body as Readable;
+    const object = await abortable(args.signal, () =>
+      s3.getObject({ ...options, Bucket, Key }, { abortSignal: args.signal }),
+    );
+    const readable = cancellableStream(object.Body as Readable, args.signal);
     const chunks: Buffer[] = [];
     for await (const chunk of readable) {
       chunks.push(chunk);
@@ -187,39 +267,51 @@ export class FileStorageS3 implements FileStorage {
   }
 
   async downloadStream(args: FileStorageS3DownloadStream): Promise<Readable> {
+    args.signal?.throwIfAborted();
     const { filePath, options = {}, request } = args;
-    const Key = await this.transformFilePath(filePath, MethodTypes.READ, request, options);
+    const Key = await abortable(args.signal, () =>
+      this.transformFilePath(filePath, MethodTypes.READ, request, options),
+    );
     const { s3, bucket: Bucket } = this.config;
-    const object = await s3.getObject({ ...options, Bucket, Key });
+    const object = await abortable(args.signal, () =>
+      s3.getObject({ ...options, Bucket, Key }, { abortSignal: args.signal }),
+    );
     // from https://github.com/aws/aws-sdk-js-v3/issues/1877#issuecomment-755446927
-    return object.Body as Readable;
+    return cancellableStream(object.Body as Readable, args.signal);
   }
 
   async deleteFile(args: FileStorageS3DeleteFile): Promise<boolean> {
+    args.signal?.throwIfAborted();
     const { filePath, options = {}, request } = args;
-    const Key = await this.transformFilePath(filePath, MethodTypes.DELETE, request, options);
+    const Key = await abortable(args.signal, () =>
+      this.transformFilePath(filePath, MethodTypes.DELETE, request, options),
+    );
     const { s3, bucket: Bucket } = this.config;
-    await s3.deleteObject({ ...options, Bucket, Key });
+    await abortable(args.signal, () => s3.deleteObject({ ...options, Bucket, Key }, { abortSignal: args.signal }));
     return true;
   }
 
   async getFileMeta(args: FileStorageS3GetFileMeta): Promise<FileStorageS3GetFileMetaOutput> {
+    args.signal?.throwIfAborted();
     const { filePath, options = {}, request } = args;
-    const Key = await this.transformFilePath(filePath, MethodTypes.READ, request, options);
+    const Key = await abortable(args.signal, () =>
+      this.transformFilePath(filePath, MethodTypes.READ, request, options),
+    );
     const { s3, bucket: Bucket } = this.config;
-    return s3.headObject({ ...options, Bucket, Key });
+    return abortable(args.signal, () => s3.headObject({ ...options, Bucket, Key }, { abortSignal: args.signal }));
   }
 
   async deleteDir(args: FileStorageS3DeleteDir): Promise<void> {
+    args.signal?.throwIfAborted();
     const { dirPath, options = {}, request } = args;
     const { s3, bucket: Bucket } = this.config;
-    const listKey = await this.transformFilePath(dirPath, MethodTypes.DELETE, request);
+    const listKey = await abortable(args.signal, () => this.transformFilePath(dirPath, MethodTypes.DELETE, request));
     const listParams: ListObjectsCommandInput = {
       Bucket,
       Prefix: listKey,
     };
     // get list of objects in a dir, limited to 1000 items
-    const listedObjects = await s3.listObjects(listParams);
+    const listedObjects = await abortable(args.signal, () => s3.listObjects(listParams, { abortSignal: args.signal }));
     if (!listedObjects.Contents?.length) {
       return;
     }
@@ -233,14 +325,15 @@ export class FileStorageS3 implements FileStorage {
       },
       ...options,
     } satisfies DeleteObjectsCommandInput;
-    await s3.deleteObjects(deleteParams);
+    await abortable(args.signal, () => s3.deleteObjects(deleteParams, { abortSignal: args.signal }));
 
     if (listedObjects.IsTruncated) {
-      await this.deleteDir({ dirPath });
+      await this.deleteDir({ ...args, dirPath });
     }
   }
 
   async readDir<R = string[]>(args: FileStorageS3ReadDir<R>): Promise<R> {
+    args.signal?.throwIfAborted();
     const defaultSerializer = (list: ListObjectsCommandOutput) => {
       const { CommonPrefixes, Contents, Prefix } = list;
       const filesAndFilders: string[] = [];
@@ -265,7 +358,7 @@ export class FileStorageS3 implements FileStorage {
 
     const { dirPath, request, serializer = defaultSerializer, options = {} } = args;
     const { s3, bucket: Bucket } = this.config;
-    const Key = await this.transformFilePath(dirPath, MethodTypes.READ, request);
+    const Key = await abortable(args.signal, () => this.transformFilePath(dirPath, MethodTypes.READ, request));
     const listParams: ListObjectsCommandInput = {
       ...options,
       Bucket,
@@ -275,7 +368,7 @@ export class FileStorageS3 implements FileStorage {
     if (Key !== '/' && Key !== '') {
       listParams.Prefix = addTrailingForwardSlash(Key);
     }
-    const listedObjects = await s3.listObjects(listParams);
+    const listedObjects = await abortable(args.signal, () => s3.listObjects(listParams, { abortSignal: args.signal }));
     return serializer(listedObjects) as R;
   }
 }

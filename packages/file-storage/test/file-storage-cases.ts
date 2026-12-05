@@ -18,7 +18,7 @@ declare global {
       S3_REGION: string;
       AWS_ACCESS_KEY_ID?: string;
       AWS_SECRET_ACCESS_KEY?: string;
-      AWS_SECRET_SESSION_TOKEN?: string;
+      AWS_SESSION_TOKEN?: string;
       AWS_PROFILE?: string;
       GC_BUCKET: string;
       GC_PROJECT_ID?: string;
@@ -52,7 +52,7 @@ export const testMap = [
                 credentials: {
                   accessKeyId: process.env.AWS_ACCESS_KEY_ID,
                   secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-                  sessionToken: process.env.AWS_SECRET_SESSION_TOKEN,
+                  sessionToken: process.env.AWS_SESSION_TOKEN,
                 },
               }
             : {}),

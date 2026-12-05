@@ -9,11 +9,7 @@ const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 const root = resolve(__dirname, '../../../..');
 const repoRequire = createRequire(resolve(root, 'package.json'));
-repoRequire('ts-node').register({
-  project: resolve(root, 'tsconfig.base.json'),
-  transpileOnly: true,
-  compilerOptions: { rootDir: root, ignoreDeprecations: '6.0' },
-});
+require('./register.cjs');
 const { FileStorageGoogle } = repoRequire('./packages/file-storage/src/lib/file-storage-google.class.ts');
 const sdkRequire = createRequire(repoRequire.resolve('@google-cloud/storage'));
 const { PassThroughClient } = sdkRequire('google-auth-library');

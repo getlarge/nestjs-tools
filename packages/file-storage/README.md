@@ -212,6 +212,10 @@ Google HTTP tests run the SDK in a native Node subprocess so Gaxios can load its
 ESM transport without Jest VM workarounds. They still use the real SDK and local
 HTTP connections; no fetch implementation is mocked.
 
+The live Google suite uses the same native runtime via `node:test` and inherits
+CI's credentials and prefix. Jest requires all 13 cloud cases to pass; a failed
+or timed-out child process fails the suite.
+
 To run the tests, you need to have a `.env.test` file in the root of the project following the structure of the `.env.test.sample` file.
 You should also authenticate to external services.
 

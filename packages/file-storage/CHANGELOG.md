@@ -1,3 +1,24 @@
+# 2.0.0 (2026-12-05)
+
+### 🚀 Features
+
+- ⚠️  **nestjs-tools-file-storage:** upgrade Google SDK and expose client options ([a08ccdb](https://github.com/getlarge/nestjs-tools/commit/a08ccdb))
+
+### 🩹 Fixes
+
+- **nestjs-tools-file-storage:** run Google cloud tests in native Node ([f7133c0](https://github.com/getlarge/nestjs-tools/commit/f7133c0))
+- **nestjs-tools-file-storage:** support cancellation and reliable uploads ([4cc84d0](https://github.com/getlarge/nestjs-tools/commit/4cc84d0))
+- **file-storage:** propagate filesystem deletion errors ([b0ab99b](https://github.com/getlarge/nestjs-tools/commit/b0ab99b))
+
+### ⚠️  Breaking Changes
+
+- **nestjs-tools-file-storage:** upgrade Google SDK and expose client options  ([a08ccdb](https://github.com/getlarge/nestjs-tools/commit/a08ccdb))
+  the Google backend now requires @google-cloud/storage ^9.0.0.
+
+### ❤️ Thank You
+
+- getlarge
+
 ## 1.4.4 (2026-11-27)
 
 ### 🩹 Fixes

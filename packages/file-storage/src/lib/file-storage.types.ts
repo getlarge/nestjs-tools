@@ -25,6 +25,7 @@ export type FileStorageTransformPath = (
 export interface FileStorageBaseArgs {
   filePath: string;
   request?: Request;
+  signal?: AbortSignal;
 }
 
 type Options = string | any;
@@ -66,6 +67,7 @@ export interface FileStorageGetFileMeta extends FileStorageBaseArgs {
 export interface FileStorageDirBaseArgs {
   dirPath: string;
   request?: Request;
+  signal?: AbortSignal;
 }
 
 export interface FileStorageReadDir<R = string[], T = any> extends FileStorageDirBaseArgs {

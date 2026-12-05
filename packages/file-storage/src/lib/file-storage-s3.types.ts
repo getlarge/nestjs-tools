@@ -8,6 +8,7 @@ import type {
   ListObjectsCommandOutput,
   PutObjectCommandInput,
   S3,
+  S3ClientConfig,
 } from '@aws-sdk/client-s3';
 
 import type {
@@ -38,6 +39,8 @@ import type {
  */
 export type FileStorageS3Setup = {
   bucket: string;
+  /** Additional client settings; explicit setup fields take precedence. */
+  clientOptions?: S3ClientConfig;
   maxPayloadSize: number;
   region?: string;
   endpoint?: string;

@@ -94,7 +94,90 @@ export class AppService {
 }
 ```
 
+## Cancellation and timeouts
+
+Every file and directory operation accepts an optional top-level `signal`, for
+filesystem, S3, and Google Cloud Storage backends. There is no default operation
+timeout. Callers can set a deadline with a fresh signal for each operation:
+
+```ts
+const content = await storage.downloadFile({
+  filePath: 'report.pdf',
+  signal: AbortSignal.timeout(30_000),
+});
+```
+
+Combine a caller's cancellation signal with a timeout when both are needed:
+
+```ts
+const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(60_000)]);
+const upload = await storage.uploadStream({ filePath: 'report.pdf', signal });
+await pipeline(source, upload);
+```
+
+Import `pipeline` from `node:stream/promises`. The signal stays attached for the
+transfer, including the wait for the storage provider to acknowledge an upload.
+Aborted operations reject; methods returning booleans do not turn cancellation
+into `false`. Returned streams are destroyed on cancellation.
+
+Cancellation does not roll back completed work. Filesystem operations without
+native cancellation and Google SDK requests may continue after the public
+operation rejects. In particular, destroying a Google SDK stream does not
+guarantee closure of its HTTP request. A cancelled move or recursive deletion
+can therefore leave partial changes. S3 cancellation aborts in-flight upload
+requests and permits multipart cleanup to run separately; cleanup can still fail.
+Use a bucket lifecycle rule for incomplete multipart uploads as a fallback.
+
+## Upload completion
+
+`uploadStream` returns a `Writable` with a `completion: Promise<void>` property on
+all backends. S3 also waits for remote completion before the writable finishes,
+so `pipeline` rejects on a failed upload even for small inputs. When writing
+manually, await `completion`:
+
+```ts
+const upload = await storage.uploadStream({
+  filePath: 'hello.txt',
+  signal: AbortSignal.timeout(30_000),
+});
+upload.end('hello');
+await upload.completion;
+```
+
+The existing `done(error?)` event remains supported. Attach event listeners
+before writing to avoid missing completion.
+
+## S3 client configuration
+
+Per-operation `options` contain S3 request parameters such as `ContentType` and
+`Metadata`. Configure the client separately with `setup.clientOptions`:
+
+```ts
+const storage = new FileStorageS3({
+  bucket: 'uploads',
+  region: 'eu-central-1',
+  maxPayloadSize: 100,
+  clientOptions: {
+    maxAttempts: 2,
+    requestHandler: {
+      connectionTimeout: 5_000,
+      requestTimeout: 30_000,
+      throwOnRequestTimeout: true,
+    },
+  },
+});
+```
+
+These are AWS SDK transport settings, separate from a caller's overall deadline.
+Timeout behavior depends on the installed AWS SDK version. Explicit setup fields
+such as `region`, `endpoint`, and `credentials` take precedence over corresponding
+`clientOptions`. The existing `factory` hook can still provide a custom S3 client.
+
 ## Testing
+
+The `*.e2e.spec.ts` suites use the real cloud SDKs with local HTTP endpoints and
+require no cloud credentials. The cancellation suite also exercises filesystem
+streams and the shared cancellation contract.
 
 To run the tests, you need to have a `.env.test` file in the root of the project following the structure of the `.env.test.sample` file.
 You should also authenticate to external services.

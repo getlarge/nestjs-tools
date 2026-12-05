@@ -1,6 +1,6 @@
 import type { File, GetFilesResponse } from '@google-cloud/storage';
 import { Injectable } from '@nestjs/common';
-import { PassThrough, Readable } from 'node:stream';
+import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
 import { abortable, cancellableStream, uploadCompletion } from './cancellation';
@@ -24,34 +24,13 @@ import type {
 import { loadPackage } from './helpers';
 import { FileStorageWritable, MethodTypes } from './types';
 
-function downloadWithSignal(source: Readable, signal?: AbortSignal): Readable {
-  if (!signal) return source;
-  // The Google SDK installs its response pipeline after emitting 'response'.
-  // Destroying it before then causes a late response to pipe into a destroyed
-  // stream. Cancel our public stream immediately, and tear down the SDK reader
-  // once its response handler has finished setting up.
-  const output = new PassThrough();
-  let responseReceived = false;
-  source.once('response', (response) => {
-    responseReceived = true;
-    output.emit('response', response);
-    if (output.destroyed) queueMicrotask(() => source.destroy());
-  });
-  source.on('error', (error) => output.destroy(error));
-  output.once('close', () => {
-    source.unpipe(output);
-    if (responseReceived) queueMicrotask(() => source.destroy());
-  });
-  source.pipe(output);
-  return cancellableStream(output, signal);
-}
-
 function config(setup: FileStorageGoogleSetup) {
-  const { bucketName, keyFilename, maxPayloadSize, projectId } = setup;
+  const { bucketName, keyFilename, maxPayloadSize, projectId, clientOptions } = setup;
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const loaderFn = (): { Storage: typeof import('@google-cloud/storage').Storage } => require('@google-cloud/storage');
   const { Storage } = loadPackage('@google-cloud/storage', FileStorageGoogle.name, loaderFn);
   const storage = new Storage({
+    ...clientOptions,
     ...(projectId ? { projectId } : {}),
     ...(keyFilename ? { keyFilename } : {}),
   });
@@ -152,7 +131,7 @@ export class FileStorageGoogle implements FileStorage {
     const filePath = await abortable(args.signal, () =>
       this.transformFilePath(args.filePath, MethodTypes.READ, request, options),
     );
-    const stream = downloadWithSignal(storage.bucket(bucket).file(filePath).createReadStream(options), args.signal);
+    const stream = cancellableStream(storage.bucket(bucket).file(filePath).createReadStream(options), args.signal);
     const chunks: Buffer[] = [];
     for await (const chunk of stream) chunks.push(Buffer.from(chunk));
     return Buffer.concat(chunks);
@@ -166,7 +145,7 @@ export class FileStorageGoogle implements FileStorage {
       this.transformFilePath(args.filePath, MethodTypes.READ, request, options),
     );
     const readStream = storage.bucket(bucket).file(filePath, options).createReadStream(options);
-    return downloadWithSignal(readStream, args.signal);
+    return cancellableStream(readStream, args.signal);
   }
 
   async deleteFile(args: FileStorageGoogleDeleteFile): Promise<boolean> {

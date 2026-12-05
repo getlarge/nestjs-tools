@@ -19,6 +19,12 @@ Supoorted backends:
 npm install --save @getlarge/nestjs-tools-file-storage
 ```
 
+The Google backend requires `@google-cloud/storage` 9.x (Node.js 22 or newer).
+Version 9 uses Gaxios instead of `teeny-request`. Custom Google SDK integrations
+must account for its Web `Headers` responses, `GaxiosError` errors, and Gaxios
+request interceptor format. See the
+[Google SDK migration guide](https://github.com/googleapis/google-cloud-node/blob/main/handwritten/storage/MIGRATION.md).
+
 ## Example
 
 ```ts
@@ -173,11 +179,38 @@ Timeout behavior depends on the installed AWS SDK version. Explicit setup fields
 such as `region`, `endpoint`, and `credentials` take precedence over corresponding
 `clientOptions`. The existing `factory` hook can still provide a custom S3 client.
 
+## Google client configuration
+
+Google setup also accepts typed `clientOptions`, forwarded to `new Storage()`:
+
+```ts
+const storage = new FileStorageGoogle({
+  bucketName: 'uploads',
+  projectId: 'my-project',
+  maxPayloadSize: 100,
+  clientOptions: {
+    retryOptions: { maxRetries: 2 },
+    // credentials, apiEndpoint, authClient, interceptors_, and other
+    // Google StorageOptions are supported here.
+  },
+});
+```
+
+Explicit `projectId` and `keyFilename` setup fields take precedence over their
+`clientOptions` counterparts. Existing setup fields and custom factories continue
+to work. Client settings apply to all operations on that storage instance;
+individual calls keep their existing backend-specific `options` and `signal`.
+The filesystem backend has no SDK client; use its existing operation `options`.
+
 ## Testing
 
 The `*.e2e.spec.ts` suites use the real cloud SDKs with local HTTP endpoints and
 require no cloud credentials. The cancellation suite also exercises filesystem
 streams and the shared cancellation contract.
+
+Google HTTP tests run the SDK in a native Node subprocess so Gaxios can load its
+ESM transport without Jest VM workarounds. They still use the real SDK and local
+HTTP connections; no fetch implementation is mocked.
 
 To run the tests, you need to have a `.env.test` file in the root of the project following the structure of the `.env.test.sample` file.
 You should also authenticate to external services.

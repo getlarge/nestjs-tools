@@ -46,16 +46,32 @@ jobs:
         run: |
           set -euo pipefail
 
-          # GitHub's status query can omit completed runs. Inspect the returned
-          # runs directly and retain the exact-commit, successful-CI requirement.
-          successful_runs="$(gh api --paginate \
-            "repos/${GITHUB_REPOSITORY}/actions/workflows/node.yml/runs?head_sha=${GITHUB_SHA}&per_page=100" \
-            | jq --slurp --arg sha "$GITHUB_SHA" \
-              '[.[].workflow_runs[] | select(.head_sha == $sha and .status == "completed" and .conclusion == "success")] | length')"
-          if [[ "$successful_runs" == '0' ]]; then
-            echo "The main commit ${GITHUB_SHA} has no successful NestJS Tools CI run."
-            exit 1
-          fi
+          # CI for the merge commit may still be running when a release is
+          # dispatched right after merging. Wait for it (up to 30 minutes)
+          # and require at least one successful run on this exact commit.
+          deadline=$(( $(date +%s) + 1800 ))
+          while true; do
+            runs="$(gh api --paginate \
+              "repos/${GITHUB_REPOSITORY}/actions/workflows/node.yml/runs?head_sha=${GITHUB_SHA}&per_page=100" \
+              | jq --slurp --arg sha "$GITHUB_SHA" '[.[].workflow_runs[] | select(.head_sha == $sha)]')"
+            successful="$(jq '[.[] | select(.status == "completed" and .conclusion == "success")] | length' <<<"$runs")"
+            pending="$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")"
+
+            if [[ "$successful" != '0' ]]; then
+              echo "Found a successful NestJS Tools CI run for ${GITHUB_SHA}."
+              exit 0
+            fi
+            if [[ "$pending" == '0' ]]; then
+              echo "The main commit ${GITHUB_SHA} has no successful NestJS Tools CI run."
+              exit 1
+            fi
+            if (( $(date +%s) >= deadline )); then
+              echo "Timed out waiting for NestJS Tools CI on ${GITHUB_SHA}."
+              exit 1
+            fi
+            echo "NestJS Tools CI still running for ${GITHUB_SHA} (${pending} pending); waiting 30s..."
+            sleep 30
+          done
 
   dry-run:
     name: Preview Nx Release

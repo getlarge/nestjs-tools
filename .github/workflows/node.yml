@@ -72,6 +72,26 @@ jobs:
         ports:
           - 6379:6379
 
+      # Ory services for the keto/kratos/hydra client wrapper integration tests
+      # (the specs skip their own docker compose setup when CI is set).
+      kratos:
+        image: ghcr.io/getlarge/nestjs-ory-integration/kratos:latest
+        ports:
+          - 44330:4433
+          - 44340:4434
+
+      keto:
+        image: ghcr.io/getlarge/nestjs-ory-integration/keto:latest
+        ports:
+          - 44660:4466
+          - 44670:4467
+
+      hydra:
+        image: ghcr.io/getlarge/nestjs-ory-integration/hydra:latest
+        ports:
+          - 44440:4444
+          - 44450:4445
+
     steps:
       - name: Check out repository code
         uses: actions/checkout@v4

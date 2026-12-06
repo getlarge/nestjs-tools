@@ -106,6 +106,14 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
 
+      - name: Ensure npm supports trusted publishing (OIDC)
+        # npm >= 11.5.1 exchanges the GitHub OIDC token for a short-lived publish token,
+        # so no NPM_TOKEN secret is needed. Each package must list this workflow as a
+        # trusted publisher on npmjs.com (see RELEASING.md).
+        run: |
+          npm install -g npm@^11.5.1
+          npm --version
+
       - run: npm ci
 
       - name: Configure git

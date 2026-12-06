@@ -1,0 +1,80 @@
+{
+  "name": "ory-integration",
+  "version": "0.0.9",
+  "private": true,
+  "nx": {
+    "name": "ory-integration",
+    "projectType": "application",
+    "sourceRoot": "e2e/ory-integration/src",
+    "targets": {
+      "build": {
+        "executor": "@nx/webpack:webpack",
+        "outputs": [
+          "{options.outputPath}"
+        ],
+        "inputs": [
+          "production",
+          "^production"
+        ],
+        "defaultConfiguration": "production",
+        "options": {
+          "target": "node",
+          "compiler": "tsc",
+          "outputPath": "dist/e2e/ory-integration",
+          "main": "e2e/ory-integration/src/main.ts",
+          "tsConfig": "e2e/ory-integration/tsconfig.app.json",
+          "assets": [],
+          "webpackConfig": "e2e/ory-integration/webpack.config.js",
+          "generatePackageJson": false
+        },
+        "configurations": {
+          "development": {},
+          "production": {}
+        }
+      },
+      "serve": {
+        "executor": "@nx/js:node",
+        "defaultConfiguration": "development",
+        "dependsOn": [
+          "build"
+        ],
+        "options": {
+          "buildTarget": "ory-integration:build",
+          "runBuildTargetDependencies": false
+        },
+        "configurations": {
+          "development": {
+            "buildTarget": "ory-integration:build:development"
+          },
+          "production": {
+            "buildTarget": "ory-integration:build:production"
+          }
+        }
+      },
+      "docker-push": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "docker buildx build -f e2e/ory-integration/Dockerfile . --platform linux/amd64,linux/arm64 -t ghcr.io/getlarge/nestjs-ory-integration/ory-integration:latest --push"
+        },
+        "dependsOn": [
+          "build"
+        ]
+      }
+    }
+  },
+  "dependencies": {
+    "@getlarge/hydra-client-wrapper": "^0.4.0",
+    "@getlarge/keto-client-wrapper": "^0.7.0",
+    "@getlarge/keto-relations-parser": "^0.0.13",
+    "@getlarge/kratos-client-wrapper": "^0.3.0",
+    "@nestjs/axios": "^4.0.0",
+    "@nestjs/common": "^11.0.7",
+    "@nestjs/core": "^11.0.7",
+    "@nx/webpack": "20.4.0",
+    "@ory/client": "^1.16.5",
+    "axios": "1.8.4",
+    "defekt": "^9.3.1",
+    "rxjs": "^7.8.0",
+    "tslib": "^2.7.0"
+  }
+}

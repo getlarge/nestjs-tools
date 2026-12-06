@@ -1,0 +1,12 @@
+{
+  "name": "base-client-wrapper",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/base-client-wrapper/src",
+  "projectType": "library",
+  "tags": ["scope:shared"],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc"
+    }
+  }
+}

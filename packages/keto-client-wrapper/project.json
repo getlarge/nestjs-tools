@@ -1,0 +1,42 @@
+{
+  "name": "keto-client-wrapper",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/keto-client-wrapper/src",
+  "projectType": "library",
+  "tags": ["scope:keto"],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "options": {
+        "outputPath": "dist/packages/keto-client-wrapper",
+        "tsConfig": "packages/keto-client-wrapper/tsconfig.lib.json",
+        "packageJson": "packages/keto-client-wrapper/package.json",
+        "external": ["keto-relations-parser"],
+        "main": "packages/keto-client-wrapper/src/index.ts",
+        "assets": ["packages/keto-client-wrapper/*.md"],
+        "generateExportsField": true,
+        "generatePackageJson": true
+      }
+    },
+    "publish": {
+      "command": "node tools/scripts/publish.mjs keto-client-wrapper {args.ver} {args.tag}",
+      "dependsOn": ["build"]
+    },
+    "nx-release-publish": {
+      "executor": "@nx/js:release-publish",
+      "dependsOn": [
+        {
+          "target": "build",
+          "params": "forward"
+        }
+      ]
+    },
+    "docker-push": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker buildx build ./test --platform linux/amd64,linux/arm64 -t ghcr.io/getlarge/nestjs-ory-integration/keto --push",
+        "cwd": "packages/keto-client-wrapper"
+      }
+    }
+  }
+}

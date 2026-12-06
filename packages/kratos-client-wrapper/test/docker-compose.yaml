@@ -1,0 +1,13 @@
+networks:
+  ory:
+    driver: bridge
+
+services:
+  kratos:
+    image: ghcr.io/getlarge/nestjs-ory-integration/kratos:latest
+    ports:
+      - '44330:4433' # public
+      - '44340:4434' # admin
+    networks:
+      - ory
+    restart: unless-stopped

@@ -1,0 +1,42 @@
+{
+  "name": "hydra-client-wrapper",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/hydra-client-wrapper/src",
+  "projectType": "library",
+  "tags": ["scope:hydra"],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "options": {
+        "outputPath": "dist/packages/hydra-client-wrapper",
+        "tsConfig": "packages/hydra-client-wrapper/tsconfig.lib.json",
+        "packageJson": "packages/hydra-client-wrapper/package.json",
+        "main": "packages/hydra-client-wrapper/src/index.ts",
+        "external": "none",
+        "assets": ["packages/hydra-client-wrapper/*.md"],
+        "generateExportsField": true,
+        "generatePackageJson": true
+      }
+    },
+    "publish": {
+      "command": "node tools/scripts/publish.mjs hydra-client-wrapper {args.ver} {args.tag}",
+      "dependsOn": ["build"]
+    },
+    "nx-release-publish": {
+      "executor": "@nx/js:release-publish",
+      "dependsOn": [
+        {
+          "target": "build",
+          "params": "forward"
+        }
+      ]
+    },
+    "docker-push": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker buildx build ./test --platform linux/amd64,linux/arm64 -t ghcr.io/getlarge/nestjs-ory-integration/hydra --push",
+        "cwd": "packages/hydra-client-wrapper"
+      }
+    }
+  }
+}

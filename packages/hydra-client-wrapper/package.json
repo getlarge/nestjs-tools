@@ -1,0 +1,36 @@
+{
+  "name": "@getlarge/hydra-client-wrapper",
+  "version": "0.4.0",
+  "license": "MIT",
+  "description": "NestJS Module wrapper for the Ory Hydra API",
+  "homepage": "https://github.com/getlarge/nestjs-ory-integration/tree/main/packages/hydra-client-wrapper",
+  "author": "Edouard Maleix <ed@getlarge.eu>",
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@getlarge/base-client-wrapper": "0.1.8"
+  },
+  "dependencies": {
+    "tslib": "^2.7.0"
+  },
+  "peerDependencies": {
+    "@nestjs/axios": "^3 || ^4",
+    "@nestjs/common": "^10 || ^11",
+    "axios": "^1.6 || ^1.7",
+    "@ory/client": "^1"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./base-client-wrapper": {
+      "types": "./base-client-wrapper/src/index.d.ts",
+      "import": "./base-client-wrapper/src/index.js",
+      "default": "./base-client-wrapper/src/index.js"
+    },
+    "./package.json": "./package.json"
+  }
+}

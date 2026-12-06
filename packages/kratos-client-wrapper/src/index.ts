@@ -1,13 +1,13 @@
-export { OryAuthenticationGuard, OryAuthenticationGuardOptions } from './lib/ory-authentication.guard';
+export { OryAuthenticationGuard, type OryAuthenticationGuardOptions } from './lib/ory-authentication.guard';
 export {
   OryFrontendModule,
-  OryFrontendModuleAsyncOptions,
+  type OryFrontendModuleAsyncOptions,
   OryFrontendModuleOptions,
   OryFrontendService,
 } from './lib/ory-frontend';
 export {
   OryIdentitiesModule,
-  OryIdentitiesModuleAsyncOptions,
+  type OryIdentitiesModuleAsyncOptions,
   OryIdentitiesModuleOptions,
   OryIdentitiesService,
 } from './lib/ory-identities';

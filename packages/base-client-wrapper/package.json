@@ -1,8 +1,39 @@
 {
   "name": "@getlarge/base-client-wrapper",
-  "private": true,
   "version": "0.1.8",
+  "type": "commonjs",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "@getlarge/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "LICENSE",
+    "!**/*.tsbuildinfo"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/getlarge/nestjs-tools.git",
+    "directory": "packages/base-client-wrapper"
+  },
+  "description": "",
+  "keywords": [
+    "nestjs",
+    "ory"
+  ],
   "license": "MIT",
+  "author": "Edouard Maleix <ed@getlarge.eu>",
+  "homepage": "https://github.com/getlarge/nestjs-tools/tree/main/packages/base-client-wrapper",
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "tslib": "^2.7.0"
   },
@@ -10,13 +41,5 @@
     "@nestjs/axios": "^3 || ^4",
     "@nestjs/common": "^10 || ^11",
     "axios": "^1.6 || ^1.7"
-  },
-  "exports": {
-    ".": {
-      "types": "./src/index.d.ts",
-      "import": "./src/index.js",
-      "default": "./src/index.js"
-    },
-    "./package.json": "./package.json"
   }
 }

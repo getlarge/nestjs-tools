@@ -4,9 +4,5 @@
   "sourceRoot": "packages/base-client-wrapper/src",
   "projectType": "library",
   "tags": ["scope:shared"],
-  "targets": {
-    "build": {
-      "executor": "@nx/js:tsc"
-    }
-  }
+  "targets": {}
 }

@@ -1,7 +1,7 @@
 import { OryPermissionsService } from '@getlarge/keto-client-wrapper';
 import { createExpandPermissionQuery, parseRelationTuple } from '@getlarge/keto-relations-parser';
 import { Logger } from '@nestjs/common';
-import { Configuration, PermissionApiExpandPermissionsRequest } from '@ory/client';
+import { Configuration, type PermissionApiExpandPermissionsRequest } from '@ory/client';
 import { Command, CommandRunner, Option } from 'nest-commander';
 
 interface CommandOptions extends Pick<Configuration, 'basePath' | 'accessToken'> {

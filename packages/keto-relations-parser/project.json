@@ -4,22 +4,5 @@
   "sourceRoot": "packages/keto-relations-parser/src",
   "projectType": "library",
   "tags": ["scope:keto"],
-  "targets": {
-    "build": {
-      "executor": "@nx/js:tsc"
-    },
-    "publish": {
-      "command": "node tools/scripts/publish.mjs keto-relations-parser {args.ver} {args.tag}",
-      "dependsOn": ["build"]
-    },
-    "nx-release-publish": {
-      "executor": "@nx/js:release-publish",
-      "dependsOn": [
-        {
-          "target": "build",
-          "params": "forward"
-        }
-      ]
-    }
-  }
+  "targets": {}
 }

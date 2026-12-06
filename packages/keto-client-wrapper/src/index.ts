@@ -1,20 +1,20 @@
-export { OryAuthorizationGuard, OryAuthorizationGuardOptions } from './lib/ory-authorization.guard';
+export { OryAuthorizationGuard, type OryAuthorizationGuardOptions } from './lib/ory-authorization.guard';
 export {
-  EnhancedRelationTupleFactory,
+  type EnhancedRelationTupleFactory,
   getOryPermissionChecks,
   OryPermissionChecks,
-  RelationTupleCondition,
-  RelationTupleFactory,
+  type RelationTupleCondition,
+  type RelationTupleFactory,
 } from './lib/ory-permission-checks.decorator';
 export {
   OryPermissionsModule,
-  OryPermissionsModuleAsyncOptions,
+  type OryPermissionsModuleAsyncOptions,
   OryPermissionsModuleOptions,
   OryPermissionsService,
 } from './lib/ory-permissions';
 export {
   OryRelationshipsModule,
-  OryRelationshipsModuleAsyncOptions,
+  type OryRelationshipsModuleAsyncOptions,
   OryRelationshipsModuleOptions,
   OryRelationshipsService,
 } from './lib/ory-relationships';

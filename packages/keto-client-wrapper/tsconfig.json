@@ -1,8 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
     "emitDecoratorMetadata": true,
     "forceConsistentCasingInFileNames": true,
     "strict": true,
@@ -14,12 +12,6 @@
   "files": [],
   "include": [],
   "references": [
-    {
-      "path": "../keto-relations-parser"
-    },
-    {
-      "path": "../base-client-wrapper"
-    },
     {
       "path": "./tsconfig.lib.json"
     },

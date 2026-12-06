@@ -1,4 +1,4 @@
-export default {
+module.exports = {
   displayName: 'base-client-wrapper',
   preset: '../../jest.preset.js',
   testEnvironment: 'node',

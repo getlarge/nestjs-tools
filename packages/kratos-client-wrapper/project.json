@@ -5,32 +5,6 @@
   "projectType": "library",
   "tags": ["scope:kratos"],
   "targets": {
-    "build": {
-      "executor": "@nx/js:tsc",
-      "options": {
-        "outputPath": "dist/packages/kratos-client-wrapper",
-        "tsConfig": "packages/kratos-client-wrapper/tsconfig.lib.json",
-        "packageJson": "packages/kratos-client-wrapper/package.json",
-        "main": "packages/kratos-client-wrapper/src/index.ts",
-        "external": "none",
-        "assets": ["packages/kratos-client-wrapper/*.md"],
-        "generateExportsField": true,
-        "generatePackageJson": true
-      }
-    },
-    "publish": {
-      "command": "node tools/scripts/publish.mjs kratos-client-wrapper {args.ver} {args.tag}",
-      "dependsOn": ["build"]
-    },
-    "nx-release-publish": {
-      "executor": "@nx/js:release-publish",
-      "dependsOn": [
-        {
-          "target": "build",
-          "params": "forward"
-        }
-      ]
-    },
     "docker-push": {
       "executor": "nx:run-commands",
       "options": {

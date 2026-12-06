@@ -4,22 +4,5 @@
   "sourceRoot": "packages/kratos-cli/src",
   "projectType": "library",
   "tags": ["scope:kratos"],
-  "targets": {
-    "build": {
-      "executor": "@nx/js:tsc"
-    },
-    "publish": {
-      "command": "node tools/scripts/publish.mjs kratos-cli {args.ver} {args.tag}",
-      "dependsOn": ["build"]
-    },
-    "nx-release-publish": {
-      "executor": "@nx/js:release-publish",
-      "dependsOn": [
-        {
-          "target": "build",
-          "params": "forward"
-        }
-      ]
-    }
-  }
+  "targets": {}
 }

@@ -1,8 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
     "forceConsistentCasingInFileNames": true,
     "strict": true,
     "noImplicitOverride": true,
@@ -14,9 +12,6 @@
   "files": [],
   "include": [],
   "references": [
-    {
-      "path": "../kratos-client-wrapper"
-    },
     {
       "path": "./tsconfig.lib.json"
     },

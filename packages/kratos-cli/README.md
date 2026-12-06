@@ -2,8 +2,8 @@
 
 [![npm][npm-image]][npm-url]
 
-[npm-image]: https://img.shields.io/npm/v/@getlarge/keto-cli.svg?style=flat
-[npm-url]: https://npmjs.org/package/@getlarge/keto-cli
+[npm-image]: https://img.shields.io/npm/v/@getlarge/kratos-cli.svg?style=flat
+[npm-url]: https://npmjs.org/package/@getlarge/kratos-cli
 
 This CLI interacts with the [Ory Kratos](https://www.ory.sh/kratos/docs/) self-service API.
 

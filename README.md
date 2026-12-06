@@ -22,6 +22,20 @@ This repository contains several helpful packages for NestJS that I have develop
 | [Lock](./packages/lock/README.md)                               | A NestJS module to provide a distributed lock for your application.  | [![npm](https://img.shields.io/npm/v/@getlarge/nestjs-tools-lock?style=flat)](https://npmjs.org/package/@getlarge/nestjs-tools-lock)                               |
 | [Fastify-Upload](./packages/fastify-upload/README.md)           | A NestJS module to provide file upload support for Fastify.          | [![npm](https://img.shields.io/npm/v/@getlarge/nestjs-tools-fastify-upload?style=flat)](https://npmjs.org/package/@getlarge/nestjs-tools-fastify-upload)           |
 
+### Ory integration
+
+NestJS modules and CLIs for [Ory](https://www.ory.sh/) services, previously maintained in [getlarge/nestjs-ory-integration](https://github.com/getlarge/nestjs-ory-integration). These packages are MIT licensed (see each package's `LICENSE`).
+
+| Package                                                             | Description                                                                  | Version                                                                                                                                      |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Base-Client-Wrapper](./packages/base-client-wrapper/README.md)     | Shared NestJS module and HTTP client used by the Ory client wrappers.        | [![npm](https://img.shields.io/npm/v/@getlarge/base-client-wrapper?style=flat)](https://npmjs.org/package/@getlarge/base-client-wrapper)     |
+| [Hydra-Client-Wrapper](./packages/hydra-client-wrapper/README.md)   | A NestJS module wrapping the [Ory Hydra] API.                                | [![npm](https://img.shields.io/npm/v/@getlarge/hydra-client-wrapper?style=flat)](https://npmjs.org/package/@getlarge/hydra-client-wrapper)   |
+| [Keto-Client-Wrapper](./packages/keto-client-wrapper/README.md)     | A NestJS module wrapping the [Ory Keto] API, with an authorization guard.    | [![npm](https://img.shields.io/npm/v/@getlarge/keto-client-wrapper?style=flat)](https://npmjs.org/package/@getlarge/keto-client-wrapper)     |
+| [Keto-Relations-Parser](./packages/keto-relations-parser/README.md) | Parse and build Ory Keto relation tuples.                                    | [![npm](https://img.shields.io/npm/v/@getlarge/keto-relations-parser?style=flat)](https://npmjs.org/package/@getlarge/keto-relations-parser) |
+| [Keto-CLI](./packages/keto-cli/README.md)                           | A CLI to manage Ory Keto relationships and permissions.                      | [![npm](https://img.shields.io/npm/v/@getlarge/keto-cli?style=flat)](https://npmjs.org/package/@getlarge/keto-cli)                           |
+| [Kratos-Client-Wrapper](./packages/kratos-client-wrapper/README.md) | A NestJS module wrapping the [Ory Kratos] API, with an authentication guard. | [![npm](https://img.shields.io/npm/v/@getlarge/kratos-client-wrapper?style=flat)](https://npmjs.org/package/@getlarge/kratos-client-wrapper) |
+| [Kratos-CLI](./packages/kratos-cli/README.md)                       | A CLI to drive Ory Kratos self-service flows.                                | [![npm](https://img.shields.io/npm/v/@getlarge/kratos-cli?style=flat)](https://npmjs.org/package/@getlarge/kratos-cli)                       |
+
 ## Installation and usage
 
 Check the README of each package for more details.
@@ -38,3 +52,6 @@ Check out the following projects for examples of using these packages:
 [FS]: https://nodejs.org/api/fs.html
 [S3]: https://aws.amazon.com/s3/
 [GCP]: https://cloud.google.com/storage
+[Ory Hydra]: https://www.ory.sh/hydra/
+[Ory Keto]: https://www.ory.sh/keto/
+[Ory Kratos]: https://www.ory.sh/kratos/

@@ -5,32 +5,6 @@
   "projectType": "library",
   "tags": ["scope:keto"],
   "targets": {
-    "build": {
-      "executor": "@nx/js:tsc",
-      "options": {
-        "outputPath": "dist/packages/keto-client-wrapper",
-        "tsConfig": "packages/keto-client-wrapper/tsconfig.lib.json",
-        "packageJson": "packages/keto-client-wrapper/package.json",
-        "external": ["keto-relations-parser"],
-        "main": "packages/keto-client-wrapper/src/index.ts",
-        "assets": ["packages/keto-client-wrapper/*.md"],
-        "generateExportsField": true,
-        "generatePackageJson": true
-      }
-    },
-    "publish": {
-      "command": "node tools/scripts/publish.mjs keto-client-wrapper {args.ver} {args.tag}",
-      "dependsOn": ["build"]
-    },
-    "nx-release-publish": {
-      "executor": "@nx/js:release-publish",
-      "dependsOn": [
-        {
-          "target": "build",
-          "params": "forward"
-        }
-      ]
-    },
     "docker-push": {
       "executor": "nx:run-commands",
       "options": {

@@ -1,7 +1,7 @@
 export {
-  AxiosExtraRequestConfig,
-  OryAxiosRequestConfig,
-  OryBaseModuleAsyncOptions,
+  type AxiosExtraRequestConfig,
+  type OryAxiosRequestConfig,
+  type OryBaseModuleAsyncOptions,
   OryBaseModuleOptions,
 } from './lib/ory-base.interfaces';
 export { OryBaseModule } from './lib/ory-base.module';

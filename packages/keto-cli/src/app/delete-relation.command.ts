@@ -1,7 +1,7 @@
 import { OryRelationshipsService } from '@getlarge/keto-client-wrapper';
 import { createRelationQuery, parseRelationTuple } from '@getlarge/keto-relations-parser';
 import { Logger } from '@nestjs/common';
-import { Configuration, RelationQuery } from '@ory/client';
+import { Configuration, type RelationQuery } from '@ory/client';
 import { Command, CommandRunner, Option } from 'nest-commander';
 
 interface CommandOptions extends Pick<Configuration, 'basePath' | 'accessToken'> {

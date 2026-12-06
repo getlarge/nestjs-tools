@@ -10,7 +10,7 @@ export {
   createRelationQuery,
   createRelationship,
 } from './lib/keto-converters/tuple-to-relationships-parameters';
-export { IRelationTuple, ISubjectSet, RelationTuple, SubjectSet } from './lib/relation-tuple';
+export { type IRelationTuple, type ISubjectSet, RelationTuple, SubjectSet } from './lib/relation-tuple';
 export { RelationTupleBuilder, relationTupleBuilder } from './lib/relation-tuple-builder';
 export { parseRelationTuple, relationTupleToString } from './lib/relation-tuple-parser';
 export type { ReplaceableString } from './lib/with-replacements/relation-tuple-with-replacements';

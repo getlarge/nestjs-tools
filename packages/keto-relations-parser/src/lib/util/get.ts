@@ -1,7 +1,7 @@
 export const get = <TObject extends object, TKey extends keyof TObject, R = unknown>(
   obj: TObject,
   path: TKey,
-  defaultValue = undefined,
+  defaultValue?: R,
 ): R => {
   const travel = (regexp: RegExp) =>
     String.prototype.split
@@ -13,5 +13,5 @@ export const get = <TObject extends object, TKey extends keyof TObject, R = unkn
         obj,
       );
   const result = travel(/[,[\]]+?/) || travel(/[,[\].]+?/);
-  return result === undefined || result === obj ? defaultValue : result;
+  return (result === undefined || result === obj ? defaultValue : result) as R;
 };

@@ -1,4 +1,4 @@
-export default {
+module.exports = {
   displayName: 'keto-cli',
   preset: '../../jest.preset.js',
   testEnvironment: 'node',

@@ -17,9 +17,7 @@ export class SubjectSet implements ISubjectSet {
   }
 
   toString(): string {
-    return `${this.namespace}:${this.object}${
-      this.relation ? `#${this.relation}` : ''
-    }`;
+    return `${this.namespace}:${this.object}${this.relation ? `#${this.relation}` : ''}`;
   }
 }
 
@@ -36,12 +34,7 @@ export class RelationTuple implements IRelationTuple {
   relation: string;
   subjectIdOrSet: string | SubjectSet;
 
-  constructor(
-    namespace: string,
-    object: string,
-    relation: string,
-    subjectIdOrSet: string | SubjectSet
-  ) {
+  constructor(namespace: string, object: string, relation: string, subjectIdOrSet: string | SubjectSet) {
     this.namespace = namespace;
     this.object = object;
     this.relation = relation;

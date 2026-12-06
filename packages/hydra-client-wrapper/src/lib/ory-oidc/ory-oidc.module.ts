@@ -11,26 +11,17 @@ import { OryOidcService } from './ory-oidc.service';
 
 @Module({})
 export class OryOidcModule {
-  static forRoot(
-    options: IOryOidcModuleOptions,
-    isGlobal?: boolean
-  ): DynamicModule {
+  static forRoot(options: IOryOidcModuleOptions, isGlobal?: boolean): DynamicModule {
     return {
       module: OryOidcModule,
       imports: [OryBaseModule.forRoot(options)],
-      providers: [
-        { provide: OryOidcModuleOptions, useValue: options },
-        OryOidcService,
-      ],
+      providers: [{ provide: OryOidcModuleOptions, useValue: options }, OryOidcService],
       exports: [OryOidcModuleOptions, OryOidcService],
       global: isGlobal,
     };
   }
 
-  static forRootAsync(
-    options: OryOidcModuleAsyncOptions,
-    isGlobal?: boolean
-  ): DynamicModule {
+  static forRootAsync(options: OryOidcModuleAsyncOptions, isGlobal?: boolean): DynamicModule {
     return {
       module: OryOidcModule,
       imports: options.imports
@@ -42,9 +33,7 @@ export class OryOidcModule {
     };
   }
 
-  private static createAsyncProviders(
-    options: OryOidcModuleAsyncOptions
-  ): Provider[] {
+  private static createAsyncProviders(options: OryOidcModuleAsyncOptions): Provider[] {
     if (options.useExisting || options.useFactory) {
       return [this.createAsyncOptionsProvider(options)];
     }
@@ -60,9 +49,7 @@ export class OryOidcModule {
     throw new Error('Invalid OryOidcModuleAsyncOptions');
   }
 
-  private static createAsyncOptionsProvider(
-    options: OryOidcModuleAsyncOptions
-  ): Provider {
+  private static createAsyncOptionsProvider(options: OryOidcModuleAsyncOptions): Provider {
     if (options.useFactory) {
       return {
         provide: OryOidcModuleOptions,
@@ -75,12 +62,8 @@ export class OryOidcModule {
     }
     return {
       provide: OryOidcModuleOptions,
-      useFactory: (optionsFactory: OryOidcModuleOptionsFactory) =>
-        optionsFactory.createOptions(),
-      inject: [
-        (options.useExisting ??
-          options.useClass) as Type<OryOidcModuleOptionsFactory>,
-      ],
+      useFactory: (optionsFactory: OryOidcModuleOptionsFactory) => optionsFactory.createOptions(),
+      inject: [(options.useExisting ?? options.useClass) as Type<OryOidcModuleOptionsFactory>],
     };
   }
 }

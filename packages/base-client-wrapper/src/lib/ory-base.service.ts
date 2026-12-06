@@ -21,19 +21,12 @@ export class OryBaseService implements OnModuleInit {
       async (error) => {
         if ((isAxiosError(error) || isOryError(error)) && error.config) {
           const { config } = error;
-          const shouldRetry =
-            typeof config.retryCondition === 'function'
-              ? config.retryCondition(error)
-              : false;
+          const shouldRetry = typeof config.retryCondition === 'function' ? config.retryCondition(error) : false;
           if (config?.retries && shouldRetry) {
             const retryDelay =
-              typeof config.retryDelay === 'function'
-                ? config?.retryDelay(error, config.retries)
-                : 250;
+              typeof config.retryDelay === 'function' ? config?.retryDelay(error, config.retries) : 250;
             config.retries -= 1;
-            this.logger.debug(
-              `Retrying request to ${config.url} in ${retryDelay}ms`
-            );
+            this.logger.debug(`Retrying request to ${config.url} in ${retryDelay}ms`);
             await setTimeout(retryDelay);
             return this.httpService.axiosRef(config);
           }
@@ -42,7 +35,7 @@ export class OryBaseService implements OnModuleInit {
         }
         const oryError = new OryError(error);
         return Promise.reject(oryError);
-      }
+      },
     );
   }
 }

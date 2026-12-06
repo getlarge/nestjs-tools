@@ -10,13 +10,9 @@ export class RelationTupleBuilder {
   }
 
   static fromString(relationTupleString: string): RelationTupleBuilder {
-    const relationTuple =
-      parseRelationTuple(relationTupleString).unwrapOrThrow();
+    const relationTuple = parseRelationTuple(relationTupleString).unwrapOrThrow();
     const { namespace, object, relation, subjectIdOrSet } = relationTuple;
-    return new RelationTupleBuilder()
-      .subject(subjectIdOrSet)
-      .of(namespace, object)
-      .isIn(relation);
+    return new RelationTupleBuilder().subject(subjectIdOrSet).of(namespace, object).isIn(relation);
   }
 
   private validateInput(key: keyof RelationTuple, value: string) {
@@ -24,9 +20,7 @@ export class RelationTupleBuilder {
       throw new Error(`${key} cannot be empty`);
     }
     if (this.forbiddenCharacters.test(value)) {
-      throw new Error(
-        `${key} cannot contain any of the following characters: :@#`
-      );
+      throw new Error(`${key} cannot contain any of the following characters: :@#`);
     }
   }
 
@@ -134,27 +128,15 @@ export class RelationTupleBuilder {
   subject(subjectId: string): this;
   subject(namespace: string, object: string): this;
   subject(namespace: string, object: string, relation: string): this;
-  subject(
-    namespaceOrSubjectIdOrSubjectSet: string | SubjectSet,
-    object?: string,
-    relation?: string
-  ): this;
-  subject(
-    namespaceOrSubjectIdOrSubjectSet: string | SubjectSet,
-    object?: string,
-    relation?: string
-  ): this {
+  subject(namespaceOrSubjectIdOrSubjectSet: string | SubjectSet, object?: string, relation?: string): this;
+  subject(namespaceOrSubjectIdOrSubjectSet: string | SubjectSet, object?: string, relation?: string): this {
     if (typeof namespaceOrSubjectIdOrSubjectSet === 'object') {
       this.subjectIdOrSet = namespaceOrSubjectIdOrSubjectSet;
       return this;
     }
 
     if (object) {
-      this.subjectIdOrSet = new SubjectSet(
-        namespaceOrSubjectIdOrSubjectSet,
-        object,
-        relation
-      );
+      this.subjectIdOrSet = new SubjectSet(namespaceOrSubjectIdOrSubjectSet, object, relation);
     } else {
       this.subjectIdOrSet = namespaceOrSubjectIdOrSubjectSet;
     }
@@ -190,11 +172,7 @@ export class RelationTupleBuilder {
     return this.relation.endsWith('ing');
   }
 
-  private get subjectRelation():
-    | 'is in'
-    | 'is allowed to'
-    | 'are in'
-    | 'are allowed to' {
+  private get subjectRelation(): 'is in' | 'is allowed to' | 'are in' | 'are allowed to' {
     if (this.isVerb) {
       return this.isPlural ? 'are allowed to' : 'is allowed to';
     }
@@ -223,5 +201,4 @@ export class RelationTupleBuilder {
   }
 }
 
-export const relationTupleBuilder = (): RelationTupleBuilder =>
-  new RelationTupleBuilder();
+export const relationTupleBuilder = (): RelationTupleBuilder => new RelationTupleBuilder();

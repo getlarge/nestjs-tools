@@ -1,17 +1,10 @@
 import { OryPermissionsService } from '@getlarge/keto-client-wrapper';
-import {
-  createPermissionCheckQuery,
-  parseRelationTuple,
-} from '@getlarge/keto-relations-parser';
+import { createPermissionCheckQuery, parseRelationTuple } from '@getlarge/keto-relations-parser';
 import { Logger } from '@nestjs/common';
-import {
-  Configuration,
-  type PermissionApiCheckPermissionRequest,
-} from '@ory/client';
+import { Configuration, type PermissionApiCheckPermissionRequest } from '@ory/client';
 import { Command, CommandRunner, Option } from 'nest-commander';
 
-interface CommandOptions
-  extends Pick<Configuration, 'basePath' | 'accessToken'> {
+interface CommandOptions extends Pick<Configuration, 'basePath' | 'accessToken'> {
   tuple: PermissionApiCheckPermissionRequest;
 }
 
@@ -38,8 +31,7 @@ export class CheckPermissionCommand extends CommandRunner {
 
   @Option({
     flags: '-t, --tuple [string]',
-    description:
-      'Relationship tuple to check permission from, using Zanzibar notation',
+    description: 'Relationship tuple to check permission from, using Zanzibar notation',
     required: true,
   })
   parseRelationTuple(val: string): PermissionApiCheckPermissionRequest {

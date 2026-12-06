@@ -1,8 +1,5 @@
 import { OryRelationshipsService } from '@getlarge/keto-client-wrapper';
-import {
-  createFlattenRelationQuery,
-  IRelationTuple,
-} from '@getlarge/keto-relations-parser';
+import { createFlattenRelationQuery, IRelationTuple } from '@getlarge/keto-relations-parser';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Configuration, Relationship } from '@ory/client';
@@ -10,8 +7,7 @@ import { Command, CommandRunner, Option } from 'nest-commander';
 
 import { OryKetoEnvironmentVariables } from './environment-variables';
 
-interface CommandOptions
-  extends Pick<Configuration, 'basePath' | 'accessToken'> {
+interface CommandOptions extends Pick<Configuration, 'basePath' | 'accessToken'> {
   namespace: string;
   object?: string;
   relation?: string;
@@ -26,23 +22,13 @@ export class GetRelationsCommand extends CommandRunner {
 
   constructor(
     private readonly oryRelationshipsService: OryRelationshipsService,
-    private readonly configService: ConfigService<
-      OryKetoEnvironmentVariables,
-      true
-    >
+    private readonly configService: ConfigService<OryKetoEnvironmentVariables, true>,
   ) {
     super();
   }
 
   async run(passedParams: string[], options: CommandOptions): Promise<void> {
-    const {
-      namespace,
-      object,
-      relation,
-      subjectNamespace,
-      subjectObject,
-      subjectRelation,
-    } = options;
+    const { namespace, object, relation, subjectNamespace, subjectObject, subjectRelation } = options;
     /**
      * Use the correct base path since the SDK assign the GET /relation-tuples endpoint to the admin API
      */
@@ -69,9 +55,7 @@ export class GetRelationsCommand extends CommandRunner {
         : {}),
     };
     const result: Relationship[] = [];
-    for await (const { relationships } of this.fetchPaginatedRelationships(
-      tuple
-    )) {
+    for await (const { relationships } of this.fetchPaginatedRelationships(tuple)) {
       result.push(...relationships);
     }
     this.logger.debug('Found relationships');
@@ -80,7 +64,7 @@ export class GetRelationsCommand extends CommandRunner {
 
   private async *fetchPaginatedRelationships(
     tuple: Partial<IRelationTuple>,
-    options: { pageToken?: string; pageSize?: number } = { pageSize: 50 }
+    options: { pageToken?: string; pageSize?: number } = { pageSize: 50 },
   ): AsyncIterable<{ relationships: Relationship[]; pageToken: string }> {
     const relationQuery = createFlattenRelationQuery(tuple).unwrapOrThrow();
     const { data } = await this.oryRelationshipsService.getRelationships({
@@ -95,7 +79,7 @@ export class GetRelationsCommand extends CommandRunner {
         {
           ...tuple,
         },
-        { pageToken, pageSize: options.pageSize }
+        { pageToken, pageSize: options.pageSize },
       );
     }
   }
@@ -129,8 +113,7 @@ export class GetRelationsCommand extends CommandRunner {
 
   @Option({
     flags: '-sn, --subjectNamespace [string]',
-    description:
-      'namespace of the subject of the relationship tuple to get relations from',
+    description: 'namespace of the subject of the relationship tuple to get relations from',
     required: false,
   })
   parseSubjectNamespace(val: string): string {
@@ -139,8 +122,7 @@ export class GetRelationsCommand extends CommandRunner {
 
   @Option({
     flags: '-so, --subjectObject [string]',
-    description:
-      'object of the subject of the relationship tuple to get relations from',
+    description: 'object of the subject of the relationship tuple to get relations from',
     required: false,
   })
   parseSubjectObject(val: string): string {
@@ -149,8 +131,7 @@ export class GetRelationsCommand extends CommandRunner {
 
   @Option({
     flags: '-sr, --subjectRelation [string]',
-    description:
-      'relation of the subject of the relationship tuple to get relations from',
+    description: 'relation of the subject of the relationship tuple to get relations from',
     required: false,
   })
   parseSubjectRelation(val: string): string {

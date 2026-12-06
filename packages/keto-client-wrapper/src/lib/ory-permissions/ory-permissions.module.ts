@@ -11,26 +11,17 @@ import { OryPermissionsService } from './ory-permissions.service';
 
 @Module({})
 export class OryPermissionsModule {
-  static forRoot(
-    options: IOryPermissionsModuleOptions,
-    isGlobal?: boolean
-  ): DynamicModule {
+  static forRoot(options: IOryPermissionsModuleOptions, isGlobal?: boolean): DynamicModule {
     return {
       module: OryPermissionsModule,
       imports: [OryBaseModule.forRoot(options)],
-      providers: [
-        { provide: OryPermissionsModuleOptions, useValue: options },
-        OryPermissionsService,
-      ],
+      providers: [{ provide: OryPermissionsModuleOptions, useValue: options }, OryPermissionsService],
       exports: [OryPermissionsModuleOptions, OryPermissionsService],
       global: isGlobal,
     };
   }
 
-  static forRootAsync(
-    options: OryPermissionsModuleAsyncOptions,
-    isGlobal?: boolean
-  ): DynamicModule {
+  static forRootAsync(options: OryPermissionsModuleAsyncOptions, isGlobal?: boolean): DynamicModule {
     return {
       module: OryPermissionsModule,
       imports: options.imports
@@ -42,9 +33,7 @@ export class OryPermissionsModule {
     };
   }
 
-  private static createAsyncProviders(
-    options: OryPermissionsModuleAsyncOptions
-  ): Provider[] {
+  private static createAsyncProviders(options: OryPermissionsModuleAsyncOptions): Provider[] {
     if (options.useExisting || options.useFactory) {
       return [this.createAsyncOptionsProvider(options)];
     }
@@ -60,9 +49,7 @@ export class OryPermissionsModule {
     throw new Error('Invalid OryPermissionsModuleAsyncOptions');
   }
 
-  private static createAsyncOptionsProvider(
-    options: OryPermissionsModuleAsyncOptions
-  ): Provider {
+  private static createAsyncOptionsProvider(options: OryPermissionsModuleAsyncOptions): Provider {
     if (options.useFactory) {
       return {
         provide: OryPermissionsModuleOptions,
@@ -75,12 +62,8 @@ export class OryPermissionsModule {
     }
     return {
       provide: OryPermissionsModuleOptions,
-      useFactory: (optionsFactory: OryPermissionsModuleOptionsFactory) =>
-        optionsFactory.createOptions(),
-      inject: [
-        (options.useExisting ??
-          options.useClass) as Type<OryPermissionsModuleOptionsFactory>,
-      ],
+      useFactory: (optionsFactory: OryPermissionsModuleOptionsFactory) => optionsFactory.createOptions(),
+      inject: [(options.useExisting ?? options.useClass) as Type<OryPermissionsModuleOptionsFactory>],
     };
   }
 }

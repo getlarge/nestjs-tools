@@ -22,10 +22,7 @@ npm install @getlarge/kratos-client-wrapper
 Import the module in your app:
 
 ```ts
-import {
-  OryIdentitiesModule,
-  OryFrontendModule,
-} from '@getlarge/kratos-client-wrapper';
+import { OryIdentitiesModule, OryFrontendModule } from '@getlarge/kratos-client-wrapper';
 import { Module } from '@nestjs/common';
 
 @Module({
@@ -74,12 +71,8 @@ export class YourController {
       isValidSession(session): boolean {
         return !!session.active;
       },
-      sessionTokenResolver: (ctx) =>
-        ctx
-          .switchToHttp()
-          .getRequest()
-          ?.headers?.authorization?.replace('Bearer ', ''),
-    })
+      sessionTokenResolver: (ctx) => ctx.switchToHttp().getRequest()?.headers?.authorization?.replace('Bearer ', ''),
+    }),
   )
   @Get()
   async get() {

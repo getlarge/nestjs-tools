@@ -16,7 +16,7 @@ export function isRelationTuple(x: unknown): x is RelationTuple {
 }
 
 export function isRelationTupleWithReplacements<T extends ReplacementValues>(
-  x: unknown
+  x: unknown,
 ): x is RelationTupleWithReplacements<T> {
   return (
     typeof x === 'object' &&

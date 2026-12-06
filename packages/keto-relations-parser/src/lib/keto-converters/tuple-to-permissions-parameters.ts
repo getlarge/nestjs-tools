@@ -1,24 +1,15 @@
-import type {
-  PermissionApiCheckPermissionRequest,
-  PermissionApiExpandPermissionsRequest,
-} from '@ory/client';
+import type { PermissionApiCheckPermissionRequest, PermissionApiExpandPermissionsRequest } from '@ory/client';
 import { error, Result, value } from 'defekt';
 
 import { TupleToPermissionError } from '../errors/tuple-to-permission.error';
 import { UnknownError } from '../errors/unknown.error';
-import {
-  isRelationTuple,
-  isRelationTupleWithReplacements,
-} from '../is-relation-tuple';
+import { isRelationTuple, isRelationTupleWithReplacements } from '../is-relation-tuple';
 import { RelationTuple } from '../relation-tuple';
 import { RelationTupleWithReplacements } from '../with-replacements/relation-tuple-with-replacements';
 import { ReplacementValues } from '../with-replacements/replacement-values';
 import { createRelationship } from './tuple-to-relationships-parameters';
 
-type PermissionTuple = Pick<
-  RelationTuple,
-  'namespace' | 'object' | 'relation'
-> &
+type PermissionTuple = Pick<RelationTuple, 'namespace' | 'object' | 'relation'> &
   Partial<Pick<RelationTuple, 'subjectIdOrSet'>>;
 
 type PermissionTupleWithReplacements<T extends ReplacementValues> = Pick<
@@ -28,25 +19,16 @@ type PermissionTupleWithReplacements<T extends ReplacementValues> = Pick<
   Partial<Pick<RelationTupleWithReplacements<T>, 'subjectIdOrSet'>>;
 
 export function createPermissionCheckQuery(
-  tuple: PermissionTuple
-): Result<
-  PermissionApiCheckPermissionRequest,
-  TupleToPermissionError | UnknownError
->;
+  tuple: PermissionTuple,
+): Result<PermissionApiCheckPermissionRequest, TupleToPermissionError | UnknownError>;
 export function createPermissionCheckQuery<T extends ReplacementValues>(
   tuple: PermissionTupleWithReplacements<T>,
-  replacements: T
-): Result<
-  PermissionApiCheckPermissionRequest,
-  TupleToPermissionError | UnknownError
->;
+  replacements: T,
+): Result<PermissionApiCheckPermissionRequest, TupleToPermissionError | UnknownError>;
 export function createPermissionCheckQuery<T extends ReplacementValues>(
   tuple: PermissionTuple | PermissionTupleWithReplacements<T>,
-  replacements?: T
-): Result<
-  PermissionApiCheckPermissionRequest,
-  TupleToPermissionError | UnknownError
-> {
+  replacements?: T,
+): Result<PermissionApiCheckPermissionRequest, TupleToPermissionError | UnknownError> {
   try {
     if (isRelationTuple(tuple)) {
       tuple.subjectIdOrSet = tuple.subjectIdOrSet ?? '';
@@ -62,7 +44,7 @@ export function createPermissionCheckQuery<T extends ReplacementValues>(
           data: {
             errors: [{ tuple }],
           },
-        })
+        }),
       );
     }
 
@@ -73,7 +55,7 @@ export function createPermissionCheckQuery<T extends ReplacementValues>(
           data: {
             errors: [{ tuple }],
           },
-        })
+        }),
       );
     }
     const relationship = relationshipResult.value;
@@ -114,11 +96,8 @@ export function createPermissionCheckQuery<T extends ReplacementValues>(
 
 export function createExpandPermissionQuery<T extends ReplacementValues>(
   tuple: PermissionTuple | PermissionTupleWithReplacements<T>,
-  replacements?: T
-): Result<
-  PermissionApiExpandPermissionsRequest,
-  TupleToPermissionError | UnknownError
-> {
+  replacements?: T,
+): Result<PermissionApiExpandPermissionsRequest, TupleToPermissionError | UnknownError> {
   try {
     if (isRelationTuple(tuple)) {
       tuple.subjectIdOrSet = tuple.subjectIdOrSet ?? '';
@@ -134,7 +113,7 @@ export function createExpandPermissionQuery<T extends ReplacementValues>(
           data: {
             errors: [{ tuple }],
           },
-        })
+        }),
       );
     }
 
@@ -145,7 +124,7 @@ export function createExpandPermissionQuery<T extends ReplacementValues>(
           data: {
             errors: [{ tuple }],
           },
-        })
+        }),
       );
     }
     const relationship = relationshipResult.value;

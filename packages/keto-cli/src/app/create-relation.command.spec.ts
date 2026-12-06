@@ -1,8 +1,5 @@
 import { OryRelationshipsService } from '@getlarge/keto-client-wrapper';
-import {
-  createRelationQuery,
-  RelationTuple,
-} from '@getlarge/keto-relations-parser';
+import { createRelationQuery, RelationTuple } from '@getlarge/keto-relations-parser';
 import { Configuration } from '@ory/client';
 import { CommandTestFactory } from 'nest-commander-testing';
 
@@ -69,23 +66,13 @@ describe('CreateRelationCommand', () => {
 
       expect(oryRelationshipsService.config.basePath).toBe('http://localhost');
       await expect(
-        service.run(
-          [
-            '--tuple',
-            'Group:admin#members@User:1',
-            '--basePath',
-            'http://localhost:4467',
-          ],
-          {
-            tuple: expectedQuery,
-            basePath: 'http://localhost:4467',
-          }
-        )
+        service.run(['--tuple', 'Group:admin#members@User:1', '--basePath', 'http://localhost:4467'], {
+          tuple: expectedQuery,
+          basePath: 'http://localhost:4467',
+        }),
       ).resolves.toBeUndefined();
 
-      expect(oryRelationshipsService.config.basePath).toBe(
-        'http://localhost:4467'
-      );
+      expect(oryRelationshipsService.config.basePath).toBe('http://localhost:4467');
       expect(oryRelationshipsService.createRelationship).toHaveBeenCalledWith({
         createRelationshipBody: expectedQuery,
       });

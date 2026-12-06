@@ -11,7 +11,7 @@ export class OryIdentitiesService extends IdentityApi {
   constructor(
     @Inject(OryIdentitiesModuleOptions)
     options: OryIdentitiesModuleOptions,
-    @Inject(OryBaseService) baseService: OryBaseService
+    @Inject(OryBaseService) baseService: OryBaseService,
   ) {
     super(
       new Configuration({
@@ -19,7 +19,7 @@ export class OryIdentitiesService extends IdentityApi {
         accessToken: options.accessToken,
       }),
       options.basePath,
-      baseService.axios as ConstructorParameters<typeof IdentityApi>[2]
+      baseService.axios as ConstructorParameters<typeof IdentityApi>[2],
     );
     this.configuration ??= new Configuration({
       basePath: options.basePath,

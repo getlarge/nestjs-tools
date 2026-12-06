@@ -60,25 +60,17 @@ export const generateReplacerFunction = <T extends ReplacementValues>(
 
   const hasNoReplacements = foundReplacements.length === 0;
   const isWholeStringReplacement =
-    foundReplacements.length === 1 &&
-    foundReplacements[0].start === 0 &&
-    foundReplacements[0].endExcl === str.length;
+    foundReplacements.length === 1 && foundReplacements[0].start === 0 && foundReplacements[0].endExcl === str.length;
 
   if (hasNoReplacements) {
     return () => str;
   } else if (isWholeStringReplacement) {
-    return (replacements) =>
-      String(get(replacements, foundReplacements[0].prop));
+    return (replacements) => String(get(replacements, foundReplacements[0].prop));
   }
 
-  const foundReplacementsSortedByStartIndexASC = foundReplacements.sort(
-    (a, b) => a.start - b.start,
-  );
+  const foundReplacementsSortedByStartIndexASC = foundReplacements.sort((a, b) => a.start - b.start);
 
-  const resultStringParts = generateReplacerFunctions(
-    foundReplacementsSortedByStartIndexASC,
-    str,
-  );
+  const resultStringParts = generateReplacerFunctions(foundReplacementsSortedByStartIndexASC, str);
 
   return (replacements) => {
     return resultStringParts.map((x) => x(replacements)).join('');

@@ -133,9 +133,9 @@ describe('AccessToPathProxy tests', () => {
       expect(`${proxy.nest.nest.subject}`).toEqual('nest.nest.subject');
 
       const { object, relation, nest } = proxy;
-      expect(
-        `${object.namespace}:${object.object}#${relation}@${nest.nest.subject}`
-      ).toEqual('object.namespace:object.object#relation@nest.nest.subject');
+      expect(`${object.namespace}:${object.object}#${relation}@${nest.nest.subject}`).toEqual(
+        'object.namespace:object.object#relation@nest.nest.subject',
+      );
     });
   });
 });

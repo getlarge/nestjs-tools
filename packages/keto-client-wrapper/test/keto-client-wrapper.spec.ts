@@ -25,9 +25,7 @@ describe('Keto client wrapper E2E', () => {
 
   const createOryRelation = async (relationTuple: RelationTupleBuilder) => {
     await oryRelationshipsService.createRelationship({
-      createRelationshipBody: createRelationQuery(
-        relationTuple.toJSON(),
-      ).unwrapOrThrow(),
+      createRelationshipBody: createRelationQuery(relationTuple.toJSON()).unwrapOrThrow(),
     });
     const { data } = await oryPermissionService.checkPermission(
       createPermissionCheckQuery(relationTuple.toJSON()).unwrapOrThrow(),
@@ -36,18 +34,12 @@ describe('Keto client wrapper E2E', () => {
   };
 
   const createOwnerRelation = async (object: string, subjectObject: string) => {
-    const relationTuple = relationTupleBuilder()
-      .subject('User', subjectObject)
-      .isIn('owners')
-      .of('Toy', object);
+    const relationTuple = relationTupleBuilder().subject('User', subjectObject).isIn('owners').of('Toy', object);
     await createOryRelation(relationTuple);
   };
 
   const createAdminRelation = async (subjectObject: string) => {
-    const relationTuple = relationTupleBuilder()
-      .subject('User', subjectObject)
-      .isIn('members')
-      .of('Group', 'admin');
+    const relationTuple = relationTupleBuilder().subject('User', subjectObject).isIn('members').of('Group', 'admin');
     await createOryRelation(relationTuple);
   };
 
@@ -110,11 +102,9 @@ describe('Keto client wrapper E2E', () => {
       const subjectObject = 'Bob';
       await createOwnerRelation(object, subjectObject);
 
-      const { body } = await request(app.getHttpServer())
-        .get(`/Example/${object}`)
-        .set({
-          'x-current-user-id': subjectObject,
-        });
+      const { body } = await request(app.getHttpServer()).get(`/Example/${object}`).set({
+        'x-current-user-id': subjectObject,
+      });
       expect(body).toEqual({ message: 'OK' });
     });
 
@@ -122,11 +112,9 @@ describe('Keto client wrapper E2E', () => {
       const object = 'car';
       const subjectObject = 'Alice';
 
-      const { body } = await request(app.getHttpServer())
-        .get(`/Example/${object}`)
-        .set({
-          'x-current-user-id': subjectObject,
-        });
+      const { body } = await request(app.getHttpServer()).get(`/Example/${object}`).set({
+        'x-current-user-id': subjectObject,
+      });
       expect(body).toEqual({
         message: 'Forbidden',
         statusCode: 403,
@@ -142,11 +130,9 @@ describe('Keto client wrapper E2E', () => {
       await createAdminRelation(subjectObject);
       await createPuppetmasterRelation(object);
 
-      const { body } = await request(app.getHttpServer())
-        .get(`/Example/complex/${object}`)
-        .set({
-          'x-current-user-id': subjectObject,
-        });
+      const { body } = await request(app.getHttpServer()).get(`/Example/complex/${object}`).set({
+        'x-current-user-id': subjectObject,
+      });
       expect(body).toEqual({ message: 'OK' });
     });
   });
@@ -158,11 +144,9 @@ describe('Keto client wrapper E2E', () => {
       await createAdminRelation(subjectObject);
       await createPuppetmasterRelation(object);
 
-      const { body } = await request(app.getHttpServer())
-        .get(`/Example/complex2/${object}`)
-        .set({
-          'x-current-user-id': subjectObject,
-        });
+      const { body } = await request(app.getHttpServer()).get(`/Example/complex2/${object}`).set({
+        'x-current-user-id': subjectObject,
+      });
       expect(body).toEqual({ message: 'OK' });
     });
   });
@@ -172,11 +156,9 @@ describe('Keto client wrapper E2E', () => {
       const object = 'truck';
       const subjectObject = 'Isabella';
 
-      const { body } = await request(app.getHttpServer())
-        .get(`/Example/play/${object}`)
-        .set({
-          'x-current-user-id': subjectObject,
-        });
+      const { body } = await request(app.getHttpServer()).get(`/Example/play/${object}`).set({
+        'x-current-user-id': subjectObject,
+      });
       expect(body).toEqual({
         message: 'Forbidden',
         statusCode: 403,
@@ -188,11 +170,9 @@ describe('Keto client wrapper E2E', () => {
       const subjectObject = 'Honza';
       await createOwnerRelation(object, subjectObject);
 
-      const { body } = await request(app.getHttpServer())
-        .get(`/Example/play/${object}`)
-        .set({
-          'x-current-user-id': subjectObject,
-        });
+      const { body } = await request(app.getHttpServer()).get(`/Example/play/${object}`).set({
+        'x-current-user-id': subjectObject,
+      });
       expect(body).toEqual({ message: 'OK' });
     });
 
@@ -202,11 +182,9 @@ describe('Keto client wrapper E2E', () => {
       await createAdminRelation(subjectObject);
       await createPuppetmasterRelation(object);
 
-      const { body } = await request(app.getHttpServer())
-        .get(`/Example/play/${object}`)
-        .set({
-          'x-current-user-id': subjectObject,
-        });
+      const { body } = await request(app.getHttpServer()).get(`/Example/play/${object}`).set({
+        'x-current-user-id': subjectObject,
+      });
       expect(body).toEqual({ message: 'OK' });
     });
   });
@@ -216,11 +194,9 @@ describe('Keto client wrapper E2E', () => {
       const object = 'ice-cream';
       const subjectObject = 'Honza';
 
-      const { body } = await request(app.getHttpServer())
-        .get(`/Example/poly/${object}`)
-        .set({
-          'x-current-user-id': subjectObject,
-        });
+      const { body } = await request(app.getHttpServer()).get(`/Example/poly/${object}`).set({
+        'x-current-user-id': subjectObject,
+      });
       expect(body).toEqual({ message: 'OK' });
     });
 
@@ -228,11 +204,9 @@ describe('Keto client wrapper E2E', () => {
       const object = 'ice-cream';
       await createOwnerRelation(object, 'Jean-Eude');
 
-      const { body } = await request(app.getHttpServer())
-        .get(`/Example/poly/${object}`)
-        .set({
-          'x-current-user-id': 'Marek',
-        });
+      const { body } = await request(app.getHttpServer()).get(`/Example/poly/${object}`).set({
+        'x-current-user-id': 'Marek',
+      });
       expect(body).toEqual({
         message: 'Forbidden',
         statusCode: 403,
@@ -244,11 +218,9 @@ describe('Keto client wrapper E2E', () => {
       const subjectObject = 'Wojtek';
       await createOwnerRelation(object, subjectObject);
 
-      const { body } = await request(app.getHttpServer())
-        .get(`/Example/poly/${object}`)
-        .set({
-          'x-current-user-id': subjectObject,
-        });
+      const { body } = await request(app.getHttpServer()).get(`/Example/poly/${object}`).set({
+        'x-current-user-id': subjectObject,
+      });
       expect(body).toEqual({
         message: 'Forbidden',
         statusCode: 403,

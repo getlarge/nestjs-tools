@@ -1,11 +1,4 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-  mixin,
-  Type,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable, mixin, Type, UnauthorizedException } from '@nestjs/common';
 import type { Session } from '@ory/client';
 
 import { OryFrontendService } from './ory-frontend';
@@ -16,25 +9,11 @@ export interface IOryAuthenticationGuard {
 }
 
 export interface OryAuthenticationGuardOptions {
-  cookieResolver: (
-    this: IOryAuthenticationGuard,
-    ctx: ExecutionContext
-  ) => string | Promise<string>;
+  cookieResolver: (this: IOryAuthenticationGuard, ctx: ExecutionContext) => string | Promise<string>;
   isValidSession: (this: IOryAuthenticationGuard, session: Session) => boolean;
-  sessionTokenResolver: (
-    this: IOryAuthenticationGuard,
-    ctx: ExecutionContext
-  ) => string | Promise<string>;
-  postValidationHook?: (
-    this: IOryAuthenticationGuard,
-    ctx: ExecutionContext,
-    session: Session
-  ) => void | Promise<void>;
-  unauthorizedFactory: (
-    this: IOryAuthenticationGuard,
-    ctx: ExecutionContext,
-    error: unknown
-  ) => Error;
+  sessionTokenResolver: (this: IOryAuthenticationGuard, ctx: ExecutionContext) => string | Promise<string>;
+  postValidationHook?: (this: IOryAuthenticationGuard, ctx: ExecutionContext, session: Session) => void | Promise<void>;
+  unauthorizedFactory: (this: IOryAuthenticationGuard, ctx: ExecutionContext, error: unknown) => Error;
 }
 
 const defaultOptions: OryAuthenticationGuardOptions = {
@@ -53,20 +32,14 @@ const defaultOptions: OryAuthenticationGuardOptions = {
 };
 
 export const OryAuthenticationGuard = (
-  options: Partial<OryAuthenticationGuardOptions> = defaultOptions
+  options: Partial<OryAuthenticationGuardOptions> = defaultOptions,
 ): Type<CanActivate> => {
   @Injectable()
   class AuthenticationGuard implements CanActivate {
     constructor(readonly oryService: OryFrontendService) {}
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
-      const {
-        cookieResolver,
-        sessionTokenResolver,
-        isValidSession,
-        postValidationHook,
-        unauthorizedFactory,
-      } = {
+      const { cookieResolver, sessionTokenResolver, isValidSession, postValidationHook, unauthorizedFactory } = {
         ...defaultOptions,
         ...options,
       };
@@ -74,10 +47,7 @@ export const OryAuthenticationGuard = (
       const cookie = await cookieResolver.bind(this)(context);
       const xSessionToken = await sessionTokenResolver.bind(this)(context);
       if (!cookie && !xSessionToken) {
-        throw unauthorizedFactory.bind(this)(
-          context,
-          new Error('No session token')
-        );
+        throw unauthorizedFactory.bind(this)(context, new Error('No session token'));
       }
       let session: Session;
       try {
@@ -91,10 +61,7 @@ export const OryAuthenticationGuard = (
       }
 
       if (!isValidSession.bind(this)(session)) {
-        throw unauthorizedFactory.bind(this)(
-          context,
-          new Error('Invalid session')
-        );
+        throw unauthorizedFactory.bind(this)(context, new Error('Invalid session'));
       }
       if (typeof postValidationHook === 'function') {
         await postValidationHook.bind(this)(context, session);

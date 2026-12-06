@@ -1,10 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { TupleToPermissionError } from '../errors/tuple-to-permission.error';
 import { RelationTuple } from '../relation-tuple';
-import {
-  createExpandPermissionQuery,
-  createPermissionCheckQuery,
-} from './tuple-to-permissions-parameters';
+import { createExpandPermissionQuery, createPermissionCheckQuery } from './tuple-to-permissions-parameters';
 
 describe('Tuple to permissions parameters', () => {
   describe('createPermissionCheckQuery', () => {
@@ -36,9 +33,7 @@ describe('Tuple to permissions parameters', () => {
       const result = createPermissionCheckQuery(tuple);
 
       expect(result.hasError()).toBe(true);
-      expect(result.unwrapErrorOrThrow()).toBeInstanceOf(
-        TupleToPermissionError
-      );
+      expect(result.unwrapErrorOrThrow()).toBeInstanceOf(TupleToPermissionError);
     });
   });
 
@@ -70,9 +65,7 @@ describe('Tuple to permissions parameters', () => {
       const result = createExpandPermissionQuery(tuple);
 
       expect(result.hasError()).toBe(true);
-      expect(result.unwrapErrorOrThrow()).toBeInstanceOf(
-        TupleToPermissionError
-      );
+      expect(result.unwrapErrorOrThrow()).toBeInstanceOf(TupleToPermissionError);
     });
   });
 });

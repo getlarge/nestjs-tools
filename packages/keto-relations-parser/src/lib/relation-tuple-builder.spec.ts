@@ -71,9 +71,7 @@ describe('RelationTupleBuilder', () => {
   it('should throw error when setting subjectIdOrSet with forbidden characters', () => {
     expect(() => {
       builder.subjectIdOrSet = 'subjectIdOrSet@';
-    }).toThrow(
-      'subjectIdOrSet cannot contain any of the following characters: :@#'
-    );
+    }).toThrow('subjectIdOrSet cannot contain any of the following characters: :@#');
   });
 
   it('should set and get subjectIdOrSet', () => {
@@ -93,29 +91,19 @@ describe('RelationTupleBuilder', () => {
   });
 
   it('should build a relation tuple string with subjectSet', () => {
-    builder
-      .subject('subjectNamespace', 'subjectObject', 'subjectRelation')
-      .isIn('relation')
-      .of('namespace', 'object');
-    expect(builder.toString()).toBe(
-      'namespace:object#relation@subjectNamespace:subjectObject#subjectRelation'
-    );
+    builder.subject('subjectNamespace', 'subjectObject', 'subjectRelation').isIn('relation').of('namespace', 'object');
+    expect(builder.toString()).toBe('namespace:object#relation@subjectNamespace:subjectObject#subjectRelation');
   });
 
   it('should build a human readable relation tuple string with subjectId', () => {
     builder.subject('subjectId').isIn('relation').of('namespace', 'object');
-    expect(builder.toHumanReadableString()).toBe(
-      'subjectId is in relation of namespace:object'
-    );
+    expect(builder.toHumanReadableString()).toBe('subjectId is in relation of namespace:object');
   });
 
   it('should build a human readable relation tuple string with subjectSet', () => {
-    builder
-      .subject('subjectNamespace', 'subjectObject', 'subjectRelation')
-      .isIn('relation')
-      .of('namespace', 'object');
+    builder.subject('subjectNamespace', 'subjectObject', 'subjectRelation').isIn('relation').of('namespace', 'object');
     expect(builder.toHumanReadableString()).toBe(
-      'subjectRelation of subjectNamespace:subjectObject is in relation of namespace:object'
+      'subjectRelation of subjectNamespace:subjectObject is in relation of namespace:object',
     );
   });
 

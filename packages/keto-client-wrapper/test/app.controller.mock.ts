@@ -1,11 +1,5 @@
 import { RelationTupleBuilder } from '@getlarge/keto-relations-parser';
-import {
-  Controller,
-  ForbiddenException,
-  Get,
-  Param,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, ForbiddenException, Get, Param, UseGuards } from '@nestjs/common';
 import { isAxiosError } from 'axios';
 import { inspect } from 'node:util';
 
@@ -21,14 +15,8 @@ const AuthorizationGuard = () =>
     },
     unauthorizedFactory(ctx, error) {
       const axiosError =
-        typeof error === 'object' &&
-        error &&
-        'error' in error &&
-        isAxiosError(error.error)
-          ? error.error
-          : null;
-      if (axiosError)
-        console.error(inspect(axiosError.cause, false, null, true));
+        typeof error === 'object' && error && 'error' in error && isAxiosError(error.error) ? error.error : null;
+      if (axiosError) console.error(inspect(axiosError.cause, false, null, true));
       return new ForbiddenException();
     },
   });
@@ -41,11 +29,7 @@ export class ExampleController {
     const req = ctx.switchToHttp().getRequest();
     const currentUserId = req.headers['x-current-user-id'] as string;
     const resourceId = req.params.id;
-    return new RelationTupleBuilder()
-      .subject('User', currentUserId)
-      .isIn('owners')
-      .of('Toy', resourceId)
-      .toString();
+    return new RelationTupleBuilder().subject('User', currentUserId).isIn('owners').of('Toy', resourceId).toString();
   })
   @UseGuards(AuthorizationGuard())
   @Get(':id')
@@ -181,11 +165,7 @@ export class ExampleController {
       type: 'OR',
       conditions: [
         `Toy:${resourceId}#owners`,
-        new RelationTupleBuilder()
-          .subject('User', currentUserId)
-          .isIn('owners')
-          .of('Toy', resourceId)
-          .toString(),
+        new RelationTupleBuilder().subject('User', currentUserId).isIn('owners').of('Toy', resourceId).toString(),
       ],
     };
   })

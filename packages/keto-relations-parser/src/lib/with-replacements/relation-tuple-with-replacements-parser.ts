@@ -14,11 +14,8 @@ const delimiter = '\u2744';
 export type RelationTupleStringGenerator<T> = (args: T) => string;
 
 export const parseRelationTupleWithReplacements = <T extends ReplacementValues>(
-  relationTupleStringGenerator: RelationTupleStringGenerator<T>
-): Result<
-  RelationTupleWithReplacements<T>,
-  RelationTupleSyntaxError | UnknownError
-> => {
+  relationTupleStringGenerator: RelationTupleStringGenerator<T>,
+): Result<RelationTupleWithReplacements<T>, RelationTupleSyntaxError | UnknownError> => {
   const usedPlaceholder = new Map<keyof T, string>();
 
   const registerAndReturnPlaceholder = (path: Array<string>): string => {
@@ -43,38 +40,20 @@ export const parseRelationTupleWithReplacements = <T extends ReplacementValues>(
   let subjectIdOrSet: RelationTupleWithReplacements<T>['subjectIdOrSet'];
   if (typeof tuple.subjectIdOrSet === 'object') {
     subjectIdOrSet = {
-      namespace: generateReplacerFunction(
-        tuple.subjectIdOrSet.namespace,
-        usedPlaceholderLookupMap
-      ),
-      object: generateReplacerFunction(
-        tuple.subjectIdOrSet.object,
-        usedPlaceholderLookupMap
-      ),
+      namespace: generateReplacerFunction(tuple.subjectIdOrSet.namespace, usedPlaceholderLookupMap),
+      object: generateReplacerFunction(tuple.subjectIdOrSet.object, usedPlaceholderLookupMap),
       relation: tuple.subjectIdOrSet.relation
-        ? generateReplacerFunction(
-            tuple.subjectIdOrSet.relation,
-            usedPlaceholderLookupMap
-          )
+        ? generateReplacerFunction(tuple.subjectIdOrSet.relation, usedPlaceholderLookupMap)
         : () => undefined,
     };
   } else {
-    subjectIdOrSet = generateReplacerFunction(
-      tuple.subjectIdOrSet,
-      usedPlaceholderLookupMap
-    );
+    subjectIdOrSet = generateReplacerFunction(tuple.subjectIdOrSet, usedPlaceholderLookupMap);
   }
 
   return value({
-    namespace: generateReplacerFunction(
-      tuple.namespace,
-      usedPlaceholderLookupMap
-    ),
+    namespace: generateReplacerFunction(tuple.namespace, usedPlaceholderLookupMap),
     object: generateReplacerFunction(tuple.object, usedPlaceholderLookupMap),
-    relation: generateReplacerFunction(
-      tuple.relation,
-      usedPlaceholderLookupMap
-    ),
+    relation: generateReplacerFunction(tuple.relation, usedPlaceholderLookupMap),
     subjectIdOrSet,
   });
 };

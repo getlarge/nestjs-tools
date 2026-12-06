@@ -1,10 +1,5 @@
 import { HttpModule, type HttpModuleOptions, HttpService } from '@nestjs/axios';
-import {
-  type DynamicModule,
-  Module,
-  type Provider,
-  type Type,
-} from '@nestjs/common';
+import { type DynamicModule, Module, type Provider, type Type } from '@nestjs/common';
 import axios from 'axios';
 
 import {
@@ -21,9 +16,7 @@ declare module 'axios' {
   interface AxiosRequestConfig extends AxiosExtraRequestConfig {}
 }
 
-const httpModuleOptionsFactory = (
-  options: IOryBaseModuleOptions
-): HttpModuleOptions => ({
+const httpModuleOptionsFactory = (options: IOryBaseModuleOptions): HttpModuleOptions => ({
   timeout: 5000,
   responseType: 'json',
   validateStatus(status: number) {
@@ -32,9 +25,7 @@ const httpModuleOptionsFactory = (
   retries: 3,
   retryCondition(error) {
     const statusToRetry = [429];
-    return error.response?.status
-      ? statusToRetry.includes(error.response?.status)
-      : false;
+    return error.response?.status ? statusToRetry.includes(error.response?.status) : false;
   },
   retryDelay(error, retryCount) {
     if (error.response?.status === 429) {
@@ -52,14 +43,8 @@ const httpModuleOptionsFactory = (
 
 @Module({})
 export class OryBaseModule {
-  static forRoot(
-    options: IOryBaseModuleOptions,
-    isGlobal?: boolean
-  ): DynamicModule {
-    const providers = [
-      { provide: OryBaseModuleOptions, useValue: options },
-      OryBaseService,
-    ];
+  static forRoot(options: IOryBaseModuleOptions, isGlobal?: boolean): DynamicModule {
+    const providers = [{ provide: OryBaseModuleOptions, useValue: options }, OryBaseService];
 
     return {
       module: OryBaseModule,
@@ -70,10 +55,7 @@ export class OryBaseModule {
     };
   }
 
-  static forRootAsync(
-    options: OryBaseModuleAsyncOptions,
-    isGlobal?: boolean
-  ): DynamicModule {
+  static forRootAsync(options: OryBaseModuleAsyncOptions, isGlobal?: boolean): DynamicModule {
     const providers: Provider[] = [
       ...this.createAsyncProviders(options),
       OryBaseService,
@@ -96,9 +78,7 @@ export class OryBaseModule {
     };
   }
 
-  private static createAsyncProviders(
-    options: OryBaseModuleAsyncOptions
-  ): Provider[] {
+  private static createAsyncProviders(options: OryBaseModuleAsyncOptions): Provider[] {
     if (options.useExisting || options.useFactory) {
       return [this.createAsyncOptionsProvider(options)];
     }
@@ -114,9 +94,7 @@ export class OryBaseModule {
     throw new Error('Invalid OryBaseModuleAsyncOptions');
   }
 
-  private static createAsyncOptionsProvider(
-    options: OryBaseModuleAsyncOptions
-  ): Provider {
+  private static createAsyncOptionsProvider(options: OryBaseModuleAsyncOptions): Provider {
     if (options.useFactory) {
       return {
         provide: OryBaseModuleOptions,
@@ -129,12 +107,8 @@ export class OryBaseModule {
     }
     return {
       provide: OryBaseModuleOptions,
-      useFactory: (optionsFactory: OryBaseModuleOptionsFactory) =>
-        optionsFactory.createOptions(),
-      inject: [
-        (options.useExisting ??
-          options.useClass) as Type<OryBaseModuleOptionsFactory>,
-      ],
+      useFactory: (optionsFactory: OryBaseModuleOptionsFactory) => optionsFactory.createOptions(),
+      inject: [(options.useExisting ?? options.useClass) as Type<OryBaseModuleOptionsFactory>],
     };
   }
 }

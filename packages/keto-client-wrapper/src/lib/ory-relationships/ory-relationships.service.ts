@@ -9,7 +9,7 @@ export class OryRelationshipsService extends RelationshipApi {
   constructor(
     @Inject(OryRelationshipsModuleOptions)
     options: OryRelationshipsModuleOptions,
-    @Inject(OryBaseService) baseService: OryBaseService
+    @Inject(OryBaseService) baseService: OryBaseService,
   ) {
     super(
       new Configuration({
@@ -17,7 +17,7 @@ export class OryRelationshipsService extends RelationshipApi {
         accessToken: options.accessToken,
       }),
       options.basePath,
-      baseService.axios as ConstructorParameters<typeof RelationshipApi>[2]
+      baseService.axios as ConstructorParameters<typeof RelationshipApi>[2],
     );
 
     this.configuration ??= new Configuration({

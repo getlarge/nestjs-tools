@@ -7,10 +7,7 @@ import { join, resolve } from 'node:path';
 import request from 'supertest';
 
 import { OryFrontendModule, OryFrontendService } from '../src/lib/ory-frontend';
-import {
-  OryIdentitiesModule,
-  OryIdentitiesService,
-} from '../src/lib/ory-identities';
+import { OryIdentitiesModule, OryIdentitiesService } from '../src/lib/ory-identities';
 import { ExampleController } from './app.controller.mock';
 import { ExampleService } from './app.service.mock';
 
@@ -21,12 +18,8 @@ describe('Kratos client wrapper E2E', () => {
   const dockerComposeFile = resolve(join(__dirname, 'docker-compose.yaml'));
   const route = '/Example';
 
-  const register = async (
-    email: string,
-    password: string
-  ): Promise<Identity> => {
-    const { data: registrationFlow } =
-      await oryFrontendService.createNativeRegistrationFlow();
+  const register = async (email: string, password: string): Promise<Identity> => {
+    const { data: registrationFlow } = await oryFrontendService.createNativeRegistrationFlow();
 
     const { data } = await oryFrontendService.updateRegistrationFlow({
       flow: registrationFlow.id,
@@ -40,8 +33,7 @@ describe('Kratos client wrapper E2E', () => {
   };
 
   const login = async (email: string, password: string): Promise<string> => {
-    const { data: loginFlow } =
-      await oryFrontendService.createNativeLoginFlow();
+    const { data: loginFlow } = await oryFrontendService.createNativeLoginFlow();
 
     const { data } = await oryFrontendService.updateLoginFlow({
       flow: loginFlow.id,
@@ -56,7 +48,7 @@ describe('Kratos client wrapper E2E', () => {
 
   const createOryUser = async (
     email: string,
-    password: string
+    password: string,
   ): Promise<{ identity: Identity; sessionToken: string }> => {
     const identity = await register(email, password);
     const response = await oryIdentityService.getIdentity({

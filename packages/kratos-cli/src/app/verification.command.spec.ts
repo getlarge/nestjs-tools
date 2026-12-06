@@ -39,13 +39,11 @@ describe('VerificationCommand', () => {
     it('should trigger verification flow with code method', async () => {
       const email = 'test@test.it';
       const method = 'code';
-      oryFrontendService.createNativeVerificationFlow = jest
-        .fn()
-        .mockResolvedValue({
-          data: {
-            id: 'flow-id',
-          },
-        });
+      oryFrontendService.createNativeVerificationFlow = jest.fn().mockResolvedValue({
+        data: {
+          id: 'flow-id',
+        },
+      });
       expect(oryFrontendService.config.basePath).toBe('http://localhost');
       await expect(
         CommandTestFactory.run(app, [
@@ -56,13 +54,11 @@ describe('VerificationCommand', () => {
           method,
           '--basePath',
           'http://localhost:4433',
-        ])
+        ]),
       ).resolves.toBeUndefined();
 
       expect(oryFrontendService.config.basePath).toBe('http://localhost:4433');
-      expect(
-        oryFrontendService.createNativeVerificationFlow
-      ).toHaveBeenCalled();
+      expect(oryFrontendService.createNativeVerificationFlow).toHaveBeenCalled();
       expect(oryFrontendService.updateVerificationFlow).toHaveBeenCalledWith({
         flow: 'flow-id',
         updateVerificationFlowBody: {

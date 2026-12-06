@@ -55,13 +55,7 @@ describe('LoginCommand', () => {
       expect(oryFrontendService.config.basePath).toBe('http://localhost');
       CommandTestFactory.setAnswers([password]);
       await expect(
-        CommandTestFactory.run(app, [
-          'login',
-          '--email',
-          email,
-          '--basePath',
-          'http://localhost:4433',
-        ])
+        CommandTestFactory.run(app, ['login', '--email', email, '--basePath', 'http://localhost:4433']),
       ).resolves.toBeUndefined();
 
       expect(oryFrontendService.config.basePath).toBe('http://localhost:4433');

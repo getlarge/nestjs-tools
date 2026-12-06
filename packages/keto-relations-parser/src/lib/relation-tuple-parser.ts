@@ -38,17 +38,14 @@ type RelationTupleString =
  * @param str
  * @return The parsed {@link RelationTuple} or {@link RelationTupleSyntaxError} in case of an invalid string.
  */
-export function parseRelationTuple(
-  input: string
-): Result<RelationTuple, RelationTupleSyntaxError | UnknownError> {
+export function parseRelationTuple(input: string): Result<RelationTuple, RelationTupleSyntaxError | UnknownError> {
   /**
    * parenthesis could be used to group a subject set but are not allowed in any segment
    * so we remove them here as they do not affect the parsing
    */
   const cleanInput = input.replace(/[()]/g, '');
 
-  const regex =
-    /^([^:]+)(?::([^#]+))?(?:#([^@]+)(?:@([^:]+)(?::([^#]+))?(?:#([^()]+(?:\([^()]+\))?)?)?)?)?$/;
+  const regex = /^([^:]+)(?::([^#]+))?(?:#([^@]+)(?:@([^:]+)(?::([^#]+))?(?:#([^()]+(?:\([^()]+\))?)?)?)?)?$/;
 
   const match = regex.exec(cleanInput);
   if (!match) {
@@ -63,7 +60,7 @@ export function parseRelationTuple(
             },
           ],
         },
-      })
+      }),
     );
   }
 
@@ -88,18 +85,13 @@ export function parseRelationTuple(
             };
           }),
         },
-      })
+      }),
     );
   }
 
-  const [
-    namespace,
-    object,
-    relation,
-    idOrNamespace,
-    subjectObject,
-    subjectRelation,
-  ] = match.map((str) => str?.trim() ?? '');
+  const [namespace, object, relation, idOrNamespace, subjectObject, subjectRelation] = match.map(
+    (str) => str?.trim() ?? '',
+  );
 
   try {
     const result = new RelationTuple(namespace, object, relation, '');
@@ -136,9 +128,7 @@ export function parseRelationTuple(
  * @param tuple
  * @returns
  */
-export const relationTupleToString = (
-  tuple: Partial<IRelationTuple>
-): RelationTupleString => {
+export const relationTupleToString = (tuple: Partial<IRelationTuple>): RelationTupleString => {
   const base: `${string}:${string}#${string}` = `${tuple.namespace}:${tuple.object}#${tuple.relation}`;
   if (!tuple.subjectIdOrSet) {
     return base;

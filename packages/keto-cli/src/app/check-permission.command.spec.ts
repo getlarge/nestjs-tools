@@ -1,8 +1,5 @@
 import { OryPermissionsService } from '@getlarge/keto-client-wrapper';
-import {
-  createPermissionCheckQuery,
-  IRelationTuple,
-} from '@getlarge/keto-relations-parser';
+import { createPermissionCheckQuery, IRelationTuple } from '@getlarge/keto-relations-parser';
 import { Configuration } from '@ory/client';
 import { CommandTestFactory } from 'nest-commander-testing';
 
@@ -61,26 +58,14 @@ describe('CheckPermissionCommand', () => {
 
       expect(oryPermissionsService.config.basePath).toBe('http://localhost');
       await expect(
-        service.run(
-          [
-            '--tuple',
-            'Group:admin#members@User:1',
-            '--basePath',
-            'http://localhost:4466',
-          ],
-          {
-            tuple: expectedQuery,
-            basePath: 'http://localhost:4466',
-          }
-        )
+        service.run(['--tuple', 'Group:admin#members@User:1', '--basePath', 'http://localhost:4466'], {
+          tuple: expectedQuery,
+          basePath: 'http://localhost:4466',
+        }),
       ).resolves.toBeUndefined();
 
-      expect(oryPermissionsService.config.basePath).toBe(
-        'http://localhost:4466'
-      );
-      expect(oryPermissionsService.checkPermission).toHaveBeenCalledWith(
-        expectedQuery
-      );
+      expect(oryPermissionsService.config.basePath).toBe('http://localhost:4466');
+      expect(oryPermissionsService.checkPermission).toHaveBeenCalledWith(expectedQuery);
     });
   });
 });

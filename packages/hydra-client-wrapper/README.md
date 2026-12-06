@@ -21,10 +21,7 @@ npm install @getlarge/hydra-client-wrapper
 Import the module in your app:
 
 ```ts
-import {
-  OryIdentitiesModule,
-  OryFrontendModule,
-} from '@getlarge/kratos-client-wrapper';
+import { OryIdentitiesModule, OryFrontendModule } from '@getlarge/kratos-client-wrapper';
 import { Module } from '@nestjs/common';
 
 @Module({
@@ -86,12 +83,8 @@ export class YourController {
         });
         req.client = client;
       },
-      accessTokenResolver: (ctx) =>
-        ctx
-          .switchToHttp()
-          .getRequest()
-          ?.headers?.authorization?.replace('Bearer ', ''),
-    })
+      accessTokenResolver: (ctx) => ctx.switchToHttp().getRequest()?.headers?.authorization?.replace('Bearer ', ''),
+    }),
   )
   @Get()
   async get() {

@@ -84,9 +84,7 @@ Parse a string to a RelationTuple object:
 ```ts
 import { RelationTupleBuilder } from '@getlarge/keto-relations-parser';
 
-const relationTuple = RelationTupleBuilder.fromString(
-  'Project:123#owners@User:321'
-);
+const relationTuple = RelationTupleBuilder.fromString('Project:123#owners@User:321');
 ```
 
 Parse a relation tuple object to a string:
@@ -105,11 +103,7 @@ Create a relation tuple using Fluent API:
 ```ts
 import { RelationTupleBuilder } from '@getlarge/keto-relations-parser';
 
-new RelationTupleBuilder()
-  .subject('User', '321')
-  .isIn('owners')
-  .of('Project', '321')
-  .toString();
+new RelationTupleBuilder().subject('User', '321').isIn('owners').of('Project', '321').toString();
 ```
 
 ## Development

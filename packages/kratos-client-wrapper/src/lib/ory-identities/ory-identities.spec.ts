@@ -32,8 +32,7 @@ describe('OryIdentitiesService', () => {
       ],
     }).compile();
 
-    oryIdentitiesService =
-      module.get<OryIdentitiesService>(OryIdentitiesService);
+    oryIdentitiesService = module.get<OryIdentitiesService>(OryIdentitiesService);
     oryBaseService = module.get<OryBaseService>(OryBaseService);
   });
 

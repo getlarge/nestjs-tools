@@ -1,10 +1,9 @@
 import { RelationTuple } from '../relation-tuple';
 import { ReplacementValues } from './replacement-values';
 
-export type ReplaceableString<
-  T extends ReplacementValues,
-  R extends string | undefined = string
-> = (replacements: T) => R;
+export type ReplaceableString<T extends ReplacementValues, R extends string | undefined = string> = (
+  replacements: T,
+) => R;
 
 export class SubjectSetWithReplacements<T extends ReplacementValues> {
   namespace: ReplaceableString<T>;
@@ -14,7 +13,7 @@ export class SubjectSetWithReplacements<T extends ReplacementValues> {
   constructor(
     namespace: ReplaceableString<T>,
     object: ReplaceableString<T>,
-    relation?: ReplaceableString<T, string | undefined>
+    relation?: ReplaceableString<T, string | undefined>,
   ) {
     this.namespace = namespace;
     this.object = object;
@@ -32,7 +31,7 @@ export class RelationTupleWithReplacements<T extends ReplacementValues> {
     namespace: ReplaceableString<T>,
     object: ReplaceableString<T>,
     relation: ReplaceableString<T>,
-    subjectIdOrSet: ReplaceableString<T> | SubjectSetWithReplacements<T>
+    subjectIdOrSet: ReplaceableString<T> | SubjectSetWithReplacements<T>,
   ) {
     this.namespace = namespace;
     this.object = object;
@@ -43,7 +42,7 @@ export class RelationTupleWithReplacements<T extends ReplacementValues> {
 
 export const applyReplacements = <T extends ReplacementValues>(
   relationTuple: RelationTupleWithReplacements<T>,
-  replacements: T
+  replacements: T,
 ): RelationTuple => {
   let subjectIdOrSet: RelationTuple['subjectIdOrSet'];
   if (typeof relationTuple.subjectIdOrSet === 'object') {

@@ -11,7 +11,7 @@ export class OryPermissionsService extends PermissionApi {
   constructor(
     @Inject(OryPermissionsModuleOptions)
     options: OryPermissionsModuleOptions,
-    @Inject(OryBaseService) baseService: OryBaseService
+    @Inject(OryBaseService) baseService: OryBaseService,
   ) {
     super(
       new Configuration({
@@ -19,7 +19,7 @@ export class OryPermissionsService extends PermissionApi {
         accessToken: options.accessToken,
       }),
       options.basePath,
-      baseService.axios as ConstructorParameters<typeof PermissionApi>[2]
+      baseService.axios as ConstructorParameters<typeof PermissionApi>[2],
     );
     this.configuration ??= new Configuration({
       basePath: options.basePath,

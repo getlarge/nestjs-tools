@@ -32,9 +32,7 @@ describe('OryRelationshipsService', () => {
       ],
     }).compile();
 
-    oryRelationshipsService = module.get<OryRelationshipsService>(
-      OryRelationshipsService
-    );
+    oryRelationshipsService = module.get<OryRelationshipsService>(OryRelationshipsService);
     oryBaseService = module.get<OryBaseService>(OryBaseService);
   });
 

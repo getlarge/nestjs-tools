@@ -11,26 +11,17 @@ import { OryOAuth2Service } from './ory-oauth2.service';
 
 @Module({})
 export class OryOAuth2Module {
-  static forRoot(
-    options: IOryOAuth2ModuleOptions,
-    isGlobal?: boolean
-  ): DynamicModule {
+  static forRoot(options: IOryOAuth2ModuleOptions, isGlobal?: boolean): DynamicModule {
     return {
       module: OryOAuth2Module,
       imports: [OryBaseModule.forRoot(options)],
-      providers: [
-        { provide: OryOAuth2ModuleOptions, useValue: options },
-        OryOAuth2Service,
-      ],
+      providers: [{ provide: OryOAuth2ModuleOptions, useValue: options }, OryOAuth2Service],
       exports: [OryOAuth2ModuleOptions, OryOAuth2Service],
       global: isGlobal,
     };
   }
 
-  static forRootAsync(
-    options: OryOAuth2ModuleAsyncOptions,
-    isGlobal?: boolean
-  ): DynamicModule {
+  static forRootAsync(options: OryOAuth2ModuleAsyncOptions, isGlobal?: boolean): DynamicModule {
     return {
       module: OryOAuth2Module,
       imports: options.imports
@@ -42,9 +33,7 @@ export class OryOAuth2Module {
     };
   }
 
-  private static createAsyncProviders(
-    options: OryOAuth2ModuleAsyncOptions
-  ): Provider[] {
+  private static createAsyncProviders(options: OryOAuth2ModuleAsyncOptions): Provider[] {
     if (options.useExisting || options.useFactory) {
       return [this.createAsyncOptionsProvider(options)];
     }
@@ -60,9 +49,7 @@ export class OryOAuth2Module {
     throw new Error('Invalid OryOAuth2ModuleAsyncOptions');
   }
 
-  private static createAsyncOptionsProvider(
-    options: OryOAuth2ModuleAsyncOptions
-  ): Provider {
+  private static createAsyncOptionsProvider(options: OryOAuth2ModuleAsyncOptions): Provider {
     if (options.useFactory) {
       return {
         provide: OryOAuth2ModuleOptions,
@@ -75,12 +62,8 @@ export class OryOAuth2Module {
     }
     return {
       provide: OryOAuth2ModuleOptions,
-      useFactory: (optionsFactory: OryOAuth2ModuleOptionsFactory) =>
-        optionsFactory.createOptions(),
-      inject: [
-        (options.useExisting ??
-          options.useClass) as Type<OryOAuth2ModuleOptionsFactory>,
-      ],
+      useFactory: (optionsFactory: OryOAuth2ModuleOptionsFactory) => optionsFactory.createOptions(),
+      inject: [(options.useExisting ?? options.useClass) as Type<OryOAuth2ModuleOptionsFactory>],
     };
   }
 }

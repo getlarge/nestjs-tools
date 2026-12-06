@@ -23,14 +23,11 @@ class Toy implements Namespace {
 
   permits = {
     play: (ctx: Context) =>
-      this.related.owners.includes(ctx.subject) ||
-      this.related.puppetmasters.includes(ctx.subject),
+      this.related.owners.includes(ctx.subject) || this.related.puppetmasters.includes(ctx.subject),
     // can't use this.permits.play(ctx) anymore when using batched permission checks, why?
     break: (ctx: Context) =>
-      this.related.owners.includes(ctx.subject) ||
-      this.related.puppetmasters.includes(ctx.subject),
+      this.related.owners.includes(ctx.subject) || this.related.puppetmasters.includes(ctx.subject),
     steal: (ctx: Context) =>
-      !this.related.owners.includes(ctx.subject) &&
-      !this.related.puppetmasters.includes(ctx.subject),
+      !this.related.owners.includes(ctx.subject) && !this.related.puppetmasters.includes(ctx.subject),
   };
 }

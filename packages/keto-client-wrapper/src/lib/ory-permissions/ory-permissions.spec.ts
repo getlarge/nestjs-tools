@@ -28,9 +28,7 @@ describe('OryPermissionsService', () => {
       ],
     }).compile();
 
-    oryPermissionsService = module.get<OryPermissionsService>(
-      OryPermissionsService
-    );
+    oryPermissionsService = module.get<OryPermissionsService>(OryPermissionsService);
     oryBaseService = module.get<OryBaseService>(OryBaseService);
   });
 

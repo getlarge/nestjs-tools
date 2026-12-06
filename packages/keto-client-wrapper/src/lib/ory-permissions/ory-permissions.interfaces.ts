@@ -1,10 +1,5 @@
 import { OryBaseModuleOptions } from '@getlarge/base-client-wrapper';
-import {
-  InjectionToken,
-  ModuleMetadata,
-  OptionalFactoryDependency,
-  Type,
-} from '@nestjs/common';
+import { InjectionToken, ModuleMetadata, OptionalFactoryDependency, Type } from '@nestjs/common';
 
 export interface IOryPermissionsModuleOptions extends OryBaseModuleOptions {
   basePath: string;
@@ -16,10 +11,7 @@ export interface IOryPermissionsModuleOptions extends OryBaseModuleOptions {
   supportBatchPermissionCheck?: boolean;
 }
 
-export class OryPermissionsModuleOptions
-  extends OryBaseModuleOptions
-  implements IOryPermissionsModuleOptions
-{
+export class OryPermissionsModuleOptions extends OryBaseModuleOptions implements IOryPermissionsModuleOptions {
   basePath: string;
   accessToken?: string;
   supportBatchPermissionCheck: boolean;
@@ -27,19 +19,15 @@ export class OryPermissionsModuleOptions
     super(options);
     this.basePath = options.basePath;
     this.accessToken = options.accessToken;
-    this.supportBatchPermissionCheck =
-      options.supportBatchPermissionCheck ?? false;
+    this.supportBatchPermissionCheck = options.supportBatchPermissionCheck ?? false;
   }
 }
 
 export interface OryPermissionsModuleOptionsFactory {
-  createOptions():
-    | Promise<IOryPermissionsModuleOptions>
-    | IOryPermissionsModuleOptions;
+  createOptions(): Promise<IOryPermissionsModuleOptions> | IOryPermissionsModuleOptions;
 }
 
-export interface OryPermissionsModuleAsyncOptions
-  extends Pick<ModuleMetadata, 'imports'> {
+export interface OryPermissionsModuleAsyncOptions extends Pick<ModuleMetadata, 'imports'> {
   useExisting?: Type<OryPermissionsModuleOptionsFactory>;
   useClass?: Type<OryPermissionsModuleOptionsFactory>;
   useFactory?: (

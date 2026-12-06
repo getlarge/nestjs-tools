@@ -11,7 +11,7 @@ export class OryOAuth2Service extends OAuth2Api {
   constructor(
     @Inject(OryOAuth2ModuleOptions)
     options: OryOAuth2ModuleOptions,
-    @Inject(OryBaseService) baseService: OryBaseService
+    @Inject(OryBaseService) baseService: OryBaseService,
   ) {
     super(
       new Configuration({
@@ -19,7 +19,7 @@ export class OryOAuth2Service extends OAuth2Api {
         accessToken: options.accessToken,
       }),
       options.basePath,
-      baseService.axios as ConstructorParameters<typeof OAuth2Api>[2]
+      baseService.axios as ConstructorParameters<typeof OAuth2Api>[2],
     );
     this.configuration ??= new Configuration({
       basePath: options.basePath,

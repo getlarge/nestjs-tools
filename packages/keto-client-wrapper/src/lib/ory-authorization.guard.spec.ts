@@ -4,15 +4,9 @@ import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AxiosHeaders } from 'axios';
 
-import {
-  IAuthorizationGuard,
-  OryAuthorizationGuard,
-} from './ory-authorization.guard';
+import { IAuthorizationGuard, OryAuthorizationGuard } from './ory-authorization.guard';
 import { EnhancedRelationTupleFactory } from './ory-permission-checks.decorator';
-import {
-  OryPermissionsModuleOptions,
-  OryPermissionsService,
-} from './ory-permissions';
+import { OryPermissionsModuleOptions, OryPermissionsService } from './ory-permissions';
 
 const mockAxiosResponse = <D = object>(data: D) => {
   return {
@@ -64,73 +58,45 @@ describe('OryAuthorizationGuard', () => {
     beforeEach(() => {
       context = {} as ExecutionContext; // Mock execution context
       const guardFactory = OryAuthorizationGuard({});
-      oryAuthorizationGuard = new guardFactory(
-        reflector,
-        oryPermissionsService
-      );
+      oryAuthorizationGuard = new guardFactory(reflector, oryPermissionsService);
     });
 
     it('should allow access for a single permitted relation tuple', async () => {
       const factory = () => 'user:123#access@resource:456';
-      Object.defineProperty(
-        oryPermissionsService,
-        'supportBatchPermissionCheck',
-        { value: false }
-      );
-      jest
-        .spyOn(oryPermissionsService, 'checkPermission')
-        .mockResolvedValue(mockAxiosResponse({ allowed: true }));
+      Object.defineProperty(oryPermissionsService, 'supportBatchPermissionCheck', { value: false });
+      jest.spyOn(oryPermissionsService, 'checkPermission').mockResolvedValue(mockAxiosResponse({ allowed: true }));
 
-      const result = await oryAuthorizationGuard.evaluateConditions(
-        factory,
-        context
-      );
+      const result = await oryAuthorizationGuard.evaluateConditions(factory, context);
       expect(result.allowed).toBe(true);
     });
 
     it('should deny access if one relation in AND condition is not permitted', async () => {
       const factory = {
         type: 'AND',
-        conditions: [
-          () => 'user:123#access@resource:456',
-          () => 'user:123#access@resource:789',
-        ],
+        conditions: [() => 'user:123#access@resource:456', () => 'user:123#access@resource:789'],
       } satisfies EnhancedRelationTupleFactory;
-      jest
-        .spyOn(oryPermissionsService, 'batchCheckPermission')
-        .mockResolvedValueOnce(
-          mockAxiosResponse({
-            results: [{ allowed: false }, { allowed: true }],
-          })
-        );
-
-      const result = await oryAuthorizationGuard.evaluateConditions(
-        factory,
-        context
+      jest.spyOn(oryPermissionsService, 'batchCheckPermission').mockResolvedValueOnce(
+        mockAxiosResponse({
+          results: [{ allowed: false }, { allowed: true }],
+        }),
       );
+
+      const result = await oryAuthorizationGuard.evaluateConditions(factory, context);
       expect(result.allowed).toBe(false);
     });
 
     it('should allow access if one relation in OR condition is permitted', async () => {
       const factory = {
         type: 'OR',
-        conditions: [
-          () => 'user:123#access@resource:456',
-          () => 'user:123#access@resource:789',
-        ],
+        conditions: [() => 'user:123#access@resource:456', () => 'user:123#access@resource:789'],
       } satisfies EnhancedRelationTupleFactory;
-      jest
-        .spyOn(oryPermissionsService, 'batchCheckPermission')
-        .mockResolvedValueOnce(
-          mockAxiosResponse({
-            results: [{ allowed: false }, { allowed: true }],
-          })
-        );
-
-      const result = await oryAuthorizationGuard.evaluateConditions(
-        factory,
-        context
+      jest.spyOn(oryPermissionsService, 'batchCheckPermission').mockResolvedValueOnce(
+        mockAxiosResponse({
+          results: [{ allowed: false }, { allowed: true }],
+        }),
       );
+
+      const result = await oryAuthorizationGuard.evaluateConditions(factory, context);
       expect(result.allowed).toBe(true);
     });
 
@@ -140,26 +106,18 @@ describe('OryAuthorizationGuard', () => {
         conditions: [
           {
             type: 'OR',
-            conditions: [
-              () => 'user:123#access@resource:456',
-              () => 'user:123#access@resource:789',
-            ],
+            conditions: [() => 'user:123#access@resource:456', () => 'user:123#access@resource:789'],
           },
           () => 'user:123#access@resource:101',
         ],
       } satisfies EnhancedRelationTupleFactory;
-      jest
-        .spyOn(oryPermissionsService, 'batchCheckPermission')
-        .mockResolvedValueOnce(
-          mockAxiosResponse({
-            results: [{ allowed: true }, { allowed: false }, { allowed: true }],
-          })
-        );
-
-      const result = await oryAuthorizationGuard.evaluateConditions(
-        factory,
-        context
+      jest.spyOn(oryPermissionsService, 'batchCheckPermission').mockResolvedValueOnce(
+        mockAxiosResponse({
+          results: [{ allowed: true }, { allowed: false }, { allowed: true }],
+        }),
       );
+
+      const result = await oryAuthorizationGuard.evaluateConditions(factory, context);
       expect(result.allowed).toBe(true);
     });
 
@@ -169,30 +127,18 @@ describe('OryAuthorizationGuard', () => {
         conditions: [
           {
             type: 'OR',
-            conditions: [
-              () => 'user:123#access@resource:456',
-              () => 'user:123#access@resource:789',
-            ],
+            conditions: [() => 'user:123#access@resource:456', () => 'user:123#access@resource:789'],
           },
           () => 'user:123#access@resource:101',
         ],
       } satisfies EnhancedRelationTupleFactory;
-      jest
-        .spyOn(oryPermissionsService, 'batchCheckPermission')
-        .mockResolvedValueOnce(
-          mockAxiosResponse({
-            results: [
-              { allowed: false },
-              { allowed: false },
-              { allowed: true },
-            ],
-          })
-        );
-
-      const result = await oryAuthorizationGuard.evaluateConditions(
-        factory,
-        context
+      jest.spyOn(oryPermissionsService, 'batchCheckPermission').mockResolvedValueOnce(
+        mockAxiosResponse({
+          results: [{ allowed: false }, { allowed: false }, { allowed: true }],
+        }),
       );
+
+      const result = await oryAuthorizationGuard.evaluateConditions(factory, context);
       expect(result.allowed).toBe(false);
     });
 
@@ -202,30 +148,18 @@ describe('OryAuthorizationGuard', () => {
         conditions: [
           {
             type: 'OR',
-            conditions: [
-              () => 'user:123#access@resource:456',
-              () => 'user:123#access@resource:789',
-            ],
+            conditions: [() => 'user:123#access@resource:456', () => 'user:123#access@resource:789'],
           },
           () => 'user:123#access@resource:101',
         ],
       } satisfies EnhancedRelationTupleFactory;
-      jest
-        .spyOn(oryPermissionsService, 'batchCheckPermission')
-        .mockResolvedValueOnce(
-          mockAxiosResponse({
-            results: [
-              { allowed: true },
-              { allowed: false },
-              { allowed: false },
-            ],
-          })
-        );
-
-      const result = await oryAuthorizationGuard.evaluateConditions(
-        factory,
-        context
+      jest.spyOn(oryPermissionsService, 'batchCheckPermission').mockResolvedValueOnce(
+        mockAxiosResponse({
+          results: [{ allowed: true }, { allowed: false }, { allowed: false }],
+        }),
       );
+
+      const result = await oryAuthorizationGuard.evaluateConditions(factory, context);
       expect(result.allowed).toBe(false);
     });
 
@@ -238,41 +172,24 @@ describe('OryAuthorizationGuard', () => {
             conditions: [
               {
                 type: 'OR',
-                conditions: [
-                  () => 'user:123#access@resource:456',
-                  () => 'user:123#access@resource:457',
-                ],
+                conditions: [() => 'user:123#access@resource:456', () => 'user:123#access@resource:457'],
               },
               {
                 type: 'AND',
-                conditions: [
-                  () => 'user:123#access@resource:459',
-                  () => 'user:123#access@resource:460',
-                ],
+                conditions: [() => 'user:123#access@resource:459', () => 'user:123#access@resource:460'],
               },
             ],
           },
           () => 'user:123#access@resource:101',
         ],
       } satisfies EnhancedRelationTupleFactory;
-      jest
-        .spyOn(oryPermissionsService, 'batchCheckPermission')
-        .mockResolvedValueOnce(
-          mockAxiosResponse({
-            results: [
-              { allowed: true },
-              { allowed: false },
-              { allowed: false },
-              { allowed: false },
-              { allowed: true },
-            ],
-          })
-        );
-
-      const result = await oryAuthorizationGuard.evaluateConditions(
-        factory,
-        context
+      jest.spyOn(oryPermissionsService, 'batchCheckPermission').mockResolvedValueOnce(
+        mockAxiosResponse({
+          results: [{ allowed: true }, { allowed: false }, { allowed: false }, { allowed: false }, { allowed: true }],
+        }),
       );
+
+      const result = await oryAuthorizationGuard.evaluateConditions(factory, context);
       expect(result.allowed).toBe(true);
     });
 
@@ -285,41 +202,24 @@ describe('OryAuthorizationGuard', () => {
             conditions: [
               {
                 type: 'OR',
-                conditions: [
-                  () => 'user:123#access@resource:456',
-                  () => 'user:123#access@resource:457',
-                ],
+                conditions: [() => 'user:123#access@resource:456', () => 'user:123#access@resource:457'],
               },
               {
                 type: 'AND',
-                conditions: [
-                  () => 'user:123#access@resource:459',
-                  () => 'user:123#access@resource:460',
-                ],
+                conditions: [() => 'user:123#access@resource:459', () => 'user:123#access@resource:460'],
               },
             ],
           },
           () => 'user:123#access@resource:101',
         ],
       } satisfies EnhancedRelationTupleFactory;
-      jest
-        .spyOn(oryPermissionsService, 'batchCheckPermission')
-        .mockResolvedValueOnce(
-          mockAxiosResponse({
-            results: [
-              { allowed: true },
-              { allowed: false },
-              { allowed: true },
-              { allowed: true },
-              { allowed: true },
-            ],
-          })
-        );
-
-      const result = await oryAuthorizationGuard.evaluateConditions(
-        factory,
-        context
+      jest.spyOn(oryPermissionsService, 'batchCheckPermission').mockResolvedValueOnce(
+        mockAxiosResponse({
+          results: [{ allowed: true }, { allowed: false }, { allowed: true }, { allowed: true }, { allowed: true }],
+        }),
       );
+
+      const result = await oryAuthorizationGuard.evaluateConditions(factory, context);
       expect(result.allowed).toBe(true);
     });
   });

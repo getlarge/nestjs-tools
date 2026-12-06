@@ -9,14 +9,14 @@ export class OryOidcService extends OidcApi {
   constructor(
     @Inject(OryOidcModuleOptions)
     options: OryOidcModuleOptions,
-    @Inject(OryBaseService) baseService: OryBaseService
+    @Inject(OryBaseService) baseService: OryBaseService,
   ) {
     super(
       new Configuration({
         basePath: options.basePath,
       }),
       options.basePath,
-      baseService.axios as ConstructorParameters<typeof OidcApi>[2]
+      baseService.axios as ConstructorParameters<typeof OidcApi>[2],
     );
     this.configuration ??= new Configuration({
       basePath: options.basePath,

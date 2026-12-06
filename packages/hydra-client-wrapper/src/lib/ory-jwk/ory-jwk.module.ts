@@ -10,26 +10,17 @@ import {
 import { OryJwkService } from './ory-jwk.service';
 
 export class OryJwkModule {
-  static forRoot(
-    options: IOryJwkModuleOptions,
-    isGlobal?: boolean,
-  ): DynamicModule {
+  static forRoot(options: IOryJwkModuleOptions, isGlobal?: boolean): DynamicModule {
     return {
       module: OryJwkModule,
       imports: [OryBaseModule.forRoot(options)],
-      providers: [
-        { provide: OryJwkModuleOptions, useValue: options },
-        OryJwkService,
-      ],
+      providers: [{ provide: OryJwkModuleOptions, useValue: options }, OryJwkService],
       exports: [OryJwkModuleOptions, OryJwkService],
       global: isGlobal,
     };
   }
 
-  static forRootAsync(
-    options: OryJwkModuleAsyncOptions,
-    isGlobal?: boolean,
-  ): DynamicModule {
+  static forRootAsync(options: OryJwkModuleAsyncOptions, isGlobal?: boolean): DynamicModule {
     return {
       module: OryJwkModule,
       imports: options.imports
@@ -57,9 +48,7 @@ export class OryJwkModule {
     throw new Error('Invalid OryJwkModuleAsyncOptions');
   }
 
-  static createAsyncOptionsProvider(
-    options: OryJwkModuleAsyncOptions,
-  ): Provider {
+  static createAsyncOptionsProvider(options: OryJwkModuleAsyncOptions): Provider {
     if (options.useFactory) {
       return {
         provide: OryJwkModuleOptions,
@@ -72,12 +61,8 @@ export class OryJwkModule {
     }
     return {
       provide: OryJwkModuleOptions,
-      useFactory: (optionsFactory: OryJwkModuleOptionsFactory) =>
-        optionsFactory.createOptions(),
-      inject: [
-        (options.useExisting ??
-          options.useClass) as Type<OryJwkModuleOptionsFactory>,
-      ],
+      useFactory: (optionsFactory: OryJwkModuleOptionsFactory) => optionsFactory.createOptions(),
+      inject: [(options.useExisting ?? options.useClass) as Type<OryJwkModuleOptionsFactory>],
     };
   }
 }

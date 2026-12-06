@@ -1,9 +1,6 @@
 export { RelationTupleSyntaxError } from './lib/errors/relation-tuple-syntax.error';
 export { UnknownError } from './lib/errors/unknown.error';
-export {
-  isRelationTuple,
-  isRelationTupleWithReplacements,
-} from './lib/is-relation-tuple';
+export { isRelationTuple, isRelationTupleWithReplacements } from './lib/is-relation-tuple';
 export {
   createExpandPermissionQuery,
   createPermissionCheckQuery,
@@ -13,20 +10,9 @@ export {
   createRelationQuery,
   createRelationship,
 } from './lib/keto-converters/tuple-to-relationships-parameters';
-export {
-  IRelationTuple,
-  ISubjectSet,
-  RelationTuple,
-  SubjectSet,
-} from './lib/relation-tuple';
-export {
-  RelationTupleBuilder,
-  relationTupleBuilder,
-} from './lib/relation-tuple-builder';
-export {
-  parseRelationTuple,
-  relationTupleToString,
-} from './lib/relation-tuple-parser';
+export { IRelationTuple, ISubjectSet, RelationTuple, SubjectSet } from './lib/relation-tuple';
+export { RelationTupleBuilder, relationTupleBuilder } from './lib/relation-tuple-builder';
+export { parseRelationTuple, relationTupleToString } from './lib/relation-tuple-parser';
 export type { ReplaceableString } from './lib/with-replacements/relation-tuple-with-replacements';
 export {
   RelationTupleWithReplacements,

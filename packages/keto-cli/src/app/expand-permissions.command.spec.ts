@@ -79,24 +79,14 @@ describe('ExpandPermissionsCommand', () => {
 
       expect(oryPermissionsService.config.basePath).toBe('http://localhost');
       await expect(
-        service.run(
-          [
-            '--tuple',
-            'Group:admin#members',
-            '--basePath',
-            'http://localhost:4466',
-          ],
-          {
-            tuple: expectedQuery,
-            depth: 3,
-            basePath: 'http://localhost:4466',
-          }
-        )
+        service.run(['--tuple', 'Group:admin#members', '--basePath', 'http://localhost:4466'], {
+          tuple: expectedQuery,
+          depth: 3,
+          basePath: 'http://localhost:4466',
+        }),
       ).resolves.toBeUndefined();
 
-      expect(oryPermissionsService.config.basePath).toBe(
-        'http://localhost:4466'
-      );
+      expect(oryPermissionsService.config.basePath).toBe('http://localhost:4466');
       expect(oryPermissionsService.expandPermissions).toHaveBeenCalledWith({
         ...expectedQuery,
         maxDepth: 3,

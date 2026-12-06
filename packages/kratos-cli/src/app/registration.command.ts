@@ -2,14 +2,7 @@ import { OryFrontendService } from '@getlarge/kratos-client-wrapper';
 import { Logger } from '@nestjs/common';
 import { Configuration } from '@ory/client';
 import { isEmail } from 'class-validator';
-import {
-  Command,
-  CommandRunner,
-  InquirerService,
-  Option,
-  Question,
-  QuestionSet,
-} from 'nest-commander';
+import { Command, CommandRunner, InquirerService, Option, Question, QuestionSet } from 'nest-commander';
 
 interface CommandOptions extends Pick<Configuration, 'basePath'> {
   email: string;
@@ -43,7 +36,7 @@ export class RegistrationCommand extends CommandRunner {
 
   constructor(
     private readonly inquirer: InquirerService,
-    private readonly oryFrontendService: OryFrontendService
+    private readonly oryFrontendService: OryFrontendService,
   ) {
     super();
   }
@@ -59,12 +52,7 @@ export class RegistrationCommand extends CommandRunner {
     }
 
     if (!password) {
-      password = (
-        await this.inquirer.ask<{ password: string }>(
-          'registration-questions',
-          undefined
-        )
-      ).password;
+      password = (await this.inquirer.ask<{ password: string }>('registration-questions', undefined)).password;
     }
 
     this.logger.debug('init registration flow');
@@ -82,14 +70,12 @@ export class RegistrationCommand extends CommandRunner {
       },
     });
 
-    this.logger.debug(
-      `Registered with email: ${email} and identity.id: ${data.identity.id}`
-    );
+    this.logger.debug(`Registered with email: ${email} and identity.id: ${data.identity.id}`);
     console.log(
       JSON.stringify({
         email,
         identityId: data.identity.id,
-      })
+      }),
     );
   }
 

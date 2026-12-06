@@ -1,22 +1,14 @@
 import type { AxiosError } from 'axios';
 
 export function isAxiosError(error: unknown): error is AxiosError {
-  return (
-    (typeof error === 'object' &&
-      !!error &&
-      (error as AxiosError).isAxiosError) ??
-    false
-  );
+  return (typeof error === 'object' && !!error && (error as AxiosError).isAxiosError) ?? false;
 }
 
-export class OryError
-  extends Error
-  implements Pick<AxiosError, 'config' | 'toJSON' | 'isAxiosError'>
-{
+export class OryError extends Error implements Pick<AxiosError, 'config' | 'toJSON' | 'isAxiosError'> {
   constructor(
     readonly error: unknown,
     readonly defaultStatus = 500,
-    readonly defaultReason = 'Error connecting to the Ory API'
+    readonly defaultReason = 'Error connecting to the Ory API',
   ) {
     super(OryError.parseError(error));
     Object.setPrototypeOf(this, OryError.prototype);

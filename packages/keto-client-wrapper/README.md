@@ -52,19 +52,14 @@ import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class YourService {
-  constructor(
-    private readonly oryRelationshipsService: OryRelationshipsService
-  ) {}
+  constructor(private readonly oryRelationshipsService: OryRelationshipsService) {}
 }
 ```
 
 Use the Guard to protect your routes:
 
 ```ts
-import {
-  OryAuthorizationGuard,
-  OryPermissionChecks,
-} from '@getlarge/keto-client-wrapper';
+import { OryAuthorizationGuard, OryPermissionChecks } from '@getlarge/keto-client-wrapper';
 import { RelationTupleBuilder } from '@getlarge/keto-relations-parser';
 import { Controller, Get, Logger, UseGuards } from '@nestjs/common';
 
@@ -74,11 +69,7 @@ export class YourController {
     const req = ctx.switchToHttp().getRequest();
     const currentUserId = req.headers['x-current-user-id'] as string;
     const resourceId = req.params.id;
-    return new RelationTupleBuilder()
-      .subject('User', currentUserId)
-      .isIn('owners')
-      .of('Toy', resourceId)
-      .toString();
+    return new RelationTupleBuilder().subject('User', currentUserId).isIn('owners').of('Toy', resourceId).toString();
   })
   @UseGuards(
     OryAuthorizationGuard({
@@ -86,7 +77,7 @@ export class YourController {
         Logger.log('relationTuple', relationTuple);
         Logger.log('isPermitted', isPermitted);
       },
-    })
+    }),
   )
   @Get()
   getArticles() {

@@ -16,9 +16,7 @@ describe('Hydra client wrapper E2E', () => {
   const dockerComposeFile = resolve(join(__dirname, 'docker-compose.yaml'));
   const route = '/Example';
 
-  const createOAuth2Client = async (
-    email: string,
-  ): Promise<{ clientId: string; clientSecret: string }> => {
+  const createOAuth2Client = async (email: string): Promise<{ clientId: string; clientSecret: string }> => {
     const { data } = await oryOAuth2Service.createOAuth2Client({
       oAuth2Client: {
         grant_types: ['client_credentials'],
@@ -57,9 +55,7 @@ describe('Hydra client wrapper E2E', () => {
       expect(token.access_token?.startsWith('ory_at_')).toBeTruthy();
       return token;
     } catch (error) {
-      console.error(
-        (error as AxiosError).response?.data || (error as Error).message,
-      );
+      console.error((error as AxiosError).response?.data || (error as Error).message);
       throw error;
     }
   };

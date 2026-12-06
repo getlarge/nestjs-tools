@@ -17,12 +17,8 @@ export class ExampleController {
       isValidSession(session): boolean {
         return !!session.active;
       },
-      sessionTokenResolver: (ctx) =>
-        ctx
-          .switchToHttp()
-          .getRequest()
-          ?.headers?.authorization?.replace('Bearer ', ''),
-    })
+      sessionTokenResolver: (ctx) => ctx.switchToHttp().getRequest()?.headers?.authorization?.replace('Bearer ', ''),
+    }),
   )
   @Get()
   getExample() {

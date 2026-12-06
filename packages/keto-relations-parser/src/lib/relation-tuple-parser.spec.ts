@@ -2,10 +2,7 @@ import { ResultError } from 'defekt/build/lib/Result';
 
 import { RelationTupleSyntaxError } from './errors/relation-tuple-syntax.error';
 import { RelationTuple } from './relation-tuple';
-import {
-  parseRelationTuple,
-  relationTupleToString,
-} from './relation-tuple-parser';
+import { parseRelationTuple, relationTupleToString } from './relation-tuple-parser';
 
 function nsToMs(ns: bigint): bigint;
 function nsToMs(ns: number): number;
@@ -154,9 +151,7 @@ describe('parseRelationTuple tests', () => {
   describe('performance tests', () => {
     describe('parseRelationTuple', () => {
       it('with subject', () => {
-        const relationTuples = Array.from({ length: 100 }, (_, i) =>
-          generateRelationTuple(i, false)
-        );
+        const relationTuples = Array.from({ length: 100 }, (_, i) => generateRelationTuple(i, false));
 
         const result = relationTuples.map((tuple) => {
           const start = process.hrtime.bigint();
@@ -175,16 +170,14 @@ describe('parseRelationTuple tests', () => {
         const avgInMs = nsToMs(avgInNs);
 
         console.info(
-          `performance tests :: with subject :: Execution for ${result.length} elements took: ${sumInMs}ms (avg: ${avgInMs}ms)`
+          `performance tests :: with subject :: Execution for ${result.length} elements took: ${sumInMs}ms (avg: ${avgInMs}ms)`,
         );
 
         expect(avgInMs).toBeLessThan(0.5);
       });
 
       it('with subjectSet', () => {
-        const relationTuples = Array.from({ length: 100 }, (_, i) =>
-          generateRelationTuple(i, true)
-        );
+        const relationTuples = Array.from({ length: 100 }, (_, i) => generateRelationTuple(i, true));
 
         const result = relationTuples.map((tuple) => {
           const start = process.hrtime.bigint();
@@ -203,7 +196,7 @@ describe('parseRelationTuple tests', () => {
         const avgInMs = nsToMs(avgInNs);
 
         console.info(
-          `performance tests :: with subjectSet :: Execution for ${result.length} elements took: ${sumInMs}ms (avg: ${avgInMs}ms)`
+          `performance tests :: with subjectSet :: Execution for ${result.length} elements took: ${sumInMs}ms (avg: ${avgInMs}ms)`,
         );
 
         expect(avgInMs).toBeLessThan(0.7);
@@ -217,9 +210,9 @@ describe('parseRelationTuple tests', () => {
 
       expect(result.hasError()).toBe(true);
       expect(result.hasValue()).toBe(false);
-      expect(
-        (result as ResultError<RelationTuple, RelationTupleSyntaxError>).error
-      ).toBeInstanceOf(RelationTupleSyntaxError);
+      expect((result as ResultError<RelationTuple, RelationTupleSyntaxError>).error).toBeInstanceOf(
+        RelationTupleSyntaxError,
+      );
     });
   });
 });

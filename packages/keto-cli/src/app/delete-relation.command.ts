@@ -1,14 +1,10 @@
 import { OryRelationshipsService } from '@getlarge/keto-client-wrapper';
-import {
-  createRelationQuery,
-  parseRelationTuple,
-} from '@getlarge/keto-relations-parser';
+import { createRelationQuery, parseRelationTuple } from '@getlarge/keto-relations-parser';
 import { Logger } from '@nestjs/common';
 import { Configuration, RelationQuery } from '@ory/client';
 import { Command, CommandRunner, Option } from 'nest-commander';
 
-interface CommandOptions
-  extends Pick<Configuration, 'basePath' | 'accessToken'> {
+interface CommandOptions extends Pick<Configuration, 'basePath' | 'accessToken'> {
   tuple: RelationQuery;
 }
 
@@ -16,9 +12,7 @@ interface CommandOptions
 export class DeleteRelationCommand extends CommandRunner {
   readonly logger = new Logger(DeleteRelationCommand.name);
 
-  constructor(
-    private readonly oryRelationshipsService: OryRelationshipsService
-  ) {
+  constructor(private readonly oryRelationshipsService: OryRelationshipsService) {
     super();
   }
 

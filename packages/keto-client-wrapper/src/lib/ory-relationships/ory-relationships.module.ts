@@ -11,43 +11,29 @@ import { OryRelationshipsService } from './ory-relationships.service';
 
 @Module({})
 export class OryRelationshipsModule {
-  static forRoot(
-    options: IOryRelationshipsModuleOptions,
-    isGlobal?: boolean
-  ): DynamicModule {
+  static forRoot(options: IOryRelationshipsModuleOptions, isGlobal?: boolean): DynamicModule {
     return {
       module: OryRelationshipsModule,
       imports: [OryBaseModule.forRoot(options)],
-      providers: [
-        { provide: OryRelationshipsModuleOptions, useValue: options },
-        OryRelationshipsService,
-      ],
+      providers: [{ provide: OryRelationshipsModuleOptions, useValue: options }, OryRelationshipsService],
       exports: [OryRelationshipsModuleOptions, OryRelationshipsService],
       global: isGlobal,
     };
   }
 
-  static forRootAsync(
-    options: OryRelationshipsModuleAsyncOptions,
-    isGlobal?: boolean
-  ): DynamicModule {
+  static forRootAsync(options: OryRelationshipsModuleAsyncOptions, isGlobal?: boolean): DynamicModule {
     return {
       module: OryRelationshipsModule,
       imports: options.imports
         ? [...options.imports, OryBaseModule.forRootAsync(options)]
         : [OryBaseModule.forRootAsync(options)],
-      providers: [
-        ...this.createAsyncProviders(options),
-        OryRelationshipsService,
-      ],
+      providers: [...this.createAsyncProviders(options), OryRelationshipsService],
       exports: [OryRelationshipsModuleOptions, OryRelationshipsService],
       global: isGlobal,
     };
   }
 
-  private static createAsyncProviders(
-    options: OryRelationshipsModuleAsyncOptions
-  ): Provider[] {
+  private static createAsyncProviders(options: OryRelationshipsModuleAsyncOptions): Provider[] {
     if (options.useExisting || options.useFactory) {
       return [this.createAsyncOptionsProvider(options)];
     }
@@ -63,9 +49,7 @@ export class OryRelationshipsModule {
     throw new Error('Invalid OryRelationshipsModuleAsyncOptions');
   }
 
-  private static createAsyncOptionsProvider(
-    options: OryRelationshipsModuleAsyncOptions
-  ): Provider {
+  private static createAsyncOptionsProvider(options: OryRelationshipsModuleAsyncOptions): Provider {
     if (options.useFactory) {
       return {
         provide: OryRelationshipsModuleOptions,
@@ -78,12 +62,8 @@ export class OryRelationshipsModule {
     }
     return {
       provide: OryRelationshipsModuleOptions,
-      useFactory: (optionsFactory: OryRelationshipsModuleOptionsFactory) =>
-        optionsFactory.createOptions(),
-      inject: [
-        (options.useExisting ??
-          options.useClass) as Type<OryRelationshipsModuleOptionsFactory>,
-      ],
+      useFactory: (optionsFactory: OryRelationshipsModuleOptionsFactory) => optionsFactory.createOptions(),
+      inject: [(options.useExisting ?? options.useClass) as Type<OryRelationshipsModuleOptionsFactory>],
     };
   }
 }

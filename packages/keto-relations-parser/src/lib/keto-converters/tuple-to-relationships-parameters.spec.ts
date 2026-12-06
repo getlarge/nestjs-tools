@@ -105,10 +105,7 @@ describe('Tuple to relationships parameters', () => {
     });
 
     it('should create a flattened RelationQuery from a RelationTupleWithReplacements', () => {
-      const result = createFlattenRelationQuery(
-        tupleWithReplacements,
-        replacements
-      );
+      const result = createFlattenRelationQuery(tupleWithReplacements, replacements);
       expect(result.hasError()).toBe(false);
       expect(result.hasValue()).toBe(true);
       expect(result.unwrapOrThrow()).toEqual({
@@ -136,7 +133,7 @@ describe('Tuple to relationships parameters', () => {
     it('should create a Relationship from a RelationTupleWithReplacements', () => {
       const result = createRelationship(
         tupleWithReplacements as RelationTupleWithReplacements<ReplacementValues>,
-        replacements
+        replacements,
       );
       expect(result.hasError()).toBe(false);
       expect(result.hasValue()).toBe(true);

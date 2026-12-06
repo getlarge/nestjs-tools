@@ -3,10 +3,7 @@ import { error, Result, value } from 'defekt';
 
 import { TupleToRelationshipError } from '../errors/tuple-to-relationship.error';
 import { UnknownError } from '../errors/unknown.error';
-import {
-  isRelationTuple,
-  isRelationTupleWithReplacements,
-} from '../is-relation-tuple';
+import { isRelationTuple, isRelationTupleWithReplacements } from '../is-relation-tuple';
 import { RelationTuple } from '../relation-tuple';
 import { get } from '../util/get';
 import { RelationTupleWithReplacements } from '../with-replacements/relation-tuple-with-replacements';
@@ -19,21 +16,16 @@ type RelationQueryFlat = Omit<RelationQuery, 'subject_set' | 'subject_id'> & {
   subjectId?: string;
 };
 
-const omitBy = <T extends object>(
-  obj: T,
-  predicate: (value: unknown) => boolean
-): T =>
-  Object.fromEntries(
-    Object.entries(obj).filter(([, value]) => !predicate(value))
-  ) as T;
+const omitBy = <T extends object>(obj: T, predicate: (value: unknown) => boolean): T =>
+  Object.fromEntries(Object.entries(obj).filter(([, value]) => !predicate(value))) as T;
 
 const resolveTupleProperty = <
   T extends ReplacementValues,
-  U extends Partial<RelationTuple | RelationTupleWithReplacements<T>>
+  U extends Partial<RelationTuple | RelationTupleWithReplacements<T>>,
 >(
   property: string,
   tuple: U,
-  replacements?: U extends RelationTupleWithReplacements<T> ? T : never
+  replacements?: U extends RelationTupleWithReplacements<T> ? T : never,
 ): string | undefined => {
   const factory = get(tuple, property as keyof U);
   if (typeof factory === 'function') {
@@ -45,19 +37,17 @@ const resolveTupleProperty = <
   return undefined;
 };
 
-export function createRelationQuery(
-  tuple: Partial<RelationTuple>
-): Result<RelationQuery, UnknownError>;
+export function createRelationQuery(tuple: Partial<RelationTuple>): Result<RelationQuery, UnknownError>;
 export function createRelationQuery<T extends ReplacementValues>(
   tuple: Partial<RelationTupleWithReplacements<T>>,
-  replacements: T
+  replacements: T,
 ): Result<RelationQuery, UnknownError>;
 export function createRelationQuery<
   T extends ReplacementValues,
-  U extends Partial<RelationTuple | RelationTupleWithReplacements<T>>
+  U extends Partial<RelationTuple | RelationTupleWithReplacements<T>>,
 >(
   tuple: U,
-  replacements?: U extends RelationTupleWithReplacements<T> ? T : never
+  replacements?: U extends RelationTupleWithReplacements<T> ? T : never,
 ): Result<RelationQuery, UnknownError> {
   const { subjectIdOrSet } = tuple;
   const result: RelationQuery = {};
@@ -70,33 +60,14 @@ export function createRelationQuery<
     if (typeof subjectIdOrSet === 'object' && subjectIdOrSet) {
       result.subject_set = omitBy(
         {
-          namespace:
-            resolveTupleProperty(
-              'subjectIdOrSet.namespace',
-              tuple,
-              replacements
-            ) ?? '',
-          object:
-            resolveTupleProperty(
-              'subjectIdOrSet.object',
-              tuple,
-              replacements
-            ) ?? '',
-          relation:
-            resolveTupleProperty(
-              'subjectIdOrSet.relation',
-              tuple,
-              replacements
-            ) ?? '',
+          namespace: resolveTupleProperty('subjectIdOrSet.namespace', tuple, replacements) ?? '',
+          object: resolveTupleProperty('subjectIdOrSet.object', tuple, replacements) ?? '',
+          relation: resolveTupleProperty('subjectIdOrSet.relation', tuple, replacements) ?? '',
         },
-        (v) => v === undefined || v === null
+        (v) => v === undefined || v === null,
       ) as unknown as RelationQuery['subject_set'];
-    } else if (
-      typeof subjectIdOrSet === 'string' ||
-      typeof subjectIdOrSet === 'function'
-    ) {
-      result.subject_id =
-        resolveTupleProperty('subjectIdOrSet', tuple, replacements) ?? '';
+    } else if (typeof subjectIdOrSet === 'string' || typeof subjectIdOrSet === 'function') {
+      result.subject_id = resolveTupleProperty('subjectIdOrSet', tuple, replacements) ?? '';
     }
 
     return value(omitBy(result, (v) => v === undefined || v === null));
@@ -105,19 +76,17 @@ export function createRelationQuery<
   }
 }
 
-export function createFlattenRelationQuery(
-  tuple: Partial<RelationTuple>
-): Result<RelationQueryFlat, UnknownError>;
+export function createFlattenRelationQuery(tuple: Partial<RelationTuple>): Result<RelationQueryFlat, UnknownError>;
 export function createFlattenRelationQuery<T extends ReplacementValues>(
   tuple: Partial<RelationTupleWithReplacements<T>>,
-  replacements: T
+  replacements: T,
 ): Result<RelationQueryFlat, UnknownError>;
 export function createFlattenRelationQuery<
   T extends ReplacementValues,
-  U extends Partial<RelationTuple | RelationTupleWithReplacements<T>>
+  U extends Partial<RelationTuple | RelationTupleWithReplacements<T>>,
 >(
   tuple: U,
-  replacements?: U extends RelationTupleWithReplacements<T> ? T : never
+  replacements?: U extends RelationTupleWithReplacements<T> ? T : never,
 ): Result<RelationQueryFlat, UnknownError> {
   const { subjectIdOrSet } = tuple;
   const result: RelationQueryFlat = {};
@@ -127,21 +96,11 @@ export function createFlattenRelationQuery<
     result.relation = resolveTupleProperty('relation', tuple, replacements);
 
     if (typeof subjectIdOrSet === 'object' && subjectIdOrSet) {
-      result.subjectSetObject =
-        resolveTupleProperty('subjectIdOrSet.object', tuple, replacements) ??
-        '';
-      result.subjectSetNamespace =
-        resolveTupleProperty('subjectIdOrSet.namespace', tuple, replacements) ??
-        '';
-      result.subjectSetRelation =
-        resolveTupleProperty('subjectIdOrSet.relation', tuple, replacements) ??
-        '';
-    } else if (
-      typeof subjectIdOrSet === 'string' ||
-      typeof subjectIdOrSet === 'function'
-    ) {
-      result.subjectId =
-        resolveTupleProperty('subjectIdOrSet', tuple, replacements) ?? '';
+      result.subjectSetObject = resolveTupleProperty('subjectIdOrSet.object', tuple, replacements) ?? '';
+      result.subjectSetNamespace = resolveTupleProperty('subjectIdOrSet.namespace', tuple, replacements) ?? '';
+      result.subjectSetRelation = resolveTupleProperty('subjectIdOrSet.relation', tuple, replacements) ?? '';
+    } else if (typeof subjectIdOrSet === 'string' || typeof subjectIdOrSet === 'function') {
+      result.subjectId = resolveTupleProperty('subjectIdOrSet', tuple, replacements) ?? '';
     }
 
     return value(omitBy(result, (v) => v === undefined || v === null));
@@ -150,23 +109,21 @@ export function createFlattenRelationQuery<
   }
 }
 
-export function createRelationship(
-  tuple: RelationTuple
-): Result<Relationship, TupleToRelationshipError | UnknownError>;
+export function createRelationship(tuple: RelationTuple): Result<Relationship, TupleToRelationshipError | UnknownError>;
 export function createRelationship<T extends ReplacementValues>(
   tuple: RelationTupleWithReplacements<T>,
-  replacements: T
+  replacements: T,
 ): Result<Relationship, TupleToRelationshipError | UnknownError>;
 export function createRelationship<T extends ReplacementValues>(
   tuple: RelationTuple | RelationTupleWithReplacements<T>,
-  opt_replacements?: T
+  opt_replacements?: T,
 ): Result<Relationship, TupleToRelationshipError | UnknownError>;
 export function createRelationship<
   T extends ReplacementValues,
-  U extends RelationTuple | RelationTupleWithReplacements<T>
+  U extends RelationTuple | RelationTupleWithReplacements<T>,
 >(
   tuple: U,
-  opt_replacements?: U extends RelationTupleWithReplacements<T> ? T : never
+  opt_replacements?: U extends RelationTupleWithReplacements<T> ? T : never,
 ): Result<Relationship, TupleToRelationshipError | UnknownError> {
   if (isRelationTuple(tuple)) {
     const result: Relationship = {
@@ -214,6 +171,6 @@ export function createRelationship<
       data: {
         errors: [{ tuple }],
       },
-    })
+    }),
   );
 }

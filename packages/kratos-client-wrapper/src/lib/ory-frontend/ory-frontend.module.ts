@@ -11,26 +11,17 @@ import { OryFrontendService } from './ory-frontend.service';
 
 @Module({})
 export class OryFrontendModule {
-  static forRoot(
-    options: IOryFrontendModuleOptions,
-    isGlobal?: boolean
-  ): DynamicModule {
+  static forRoot(options: IOryFrontendModuleOptions, isGlobal?: boolean): DynamicModule {
     return {
       module: OryFrontendModule,
       imports: [OryBaseModule.forRoot(options)],
-      providers: [
-        { provide: OryFrontendModuleOptions, useValue: options },
-        OryFrontendService,
-      ],
+      providers: [{ provide: OryFrontendModuleOptions, useValue: options }, OryFrontendService],
       exports: [OryFrontendModuleOptions, OryFrontendService],
       global: isGlobal,
     };
   }
 
-  static forRootAsync(
-    options: OryFrontendModuleAsyncOptions,
-    isGlobal?: boolean
-  ): DynamicModule {
+  static forRootAsync(options: OryFrontendModuleAsyncOptions, isGlobal?: boolean): DynamicModule {
     return {
       module: OryFrontendModule,
       imports: options.imports
@@ -42,9 +33,7 @@ export class OryFrontendModule {
     };
   }
 
-  private static createAsyncProviders(
-    options: OryFrontendModuleAsyncOptions
-  ): Provider[] {
+  private static createAsyncProviders(options: OryFrontendModuleAsyncOptions): Provider[] {
     if (options.useExisting || options.useFactory) {
       return [this.createAsyncOptionsProvider(options)];
     }
@@ -60,9 +49,7 @@ export class OryFrontendModule {
     throw new Error('Invalid OryFrontendModuleAsyncOptions');
   }
 
-  private static createAsyncOptionsProvider(
-    options: OryFrontendModuleAsyncOptions
-  ): Provider {
+  private static createAsyncOptionsProvider(options: OryFrontendModuleAsyncOptions): Provider {
     if (options.useFactory) {
       return {
         provide: OryFrontendModuleOptions,
@@ -75,12 +62,8 @@ export class OryFrontendModule {
     }
     return {
       provide: OryFrontendModuleOptions,
-      useFactory: (optionsFactory: OryFrontendModuleOptionsFactory) =>
-        optionsFactory.createOptions(),
-      inject: [
-        (options.useExisting ??
-          options.useClass) as Type<OryFrontendModuleOptionsFactory>,
-      ],
+      useFactory: (optionsFactory: OryFrontendModuleOptionsFactory) => optionsFactory.createOptions(),
+      inject: [(options.useExisting ?? options.useClass) as Type<OryFrontendModuleOptionsFactory>],
     };
   }
 }

@@ -5,8 +5,7 @@ import { parseRelationTupleWithReplacements } from './relation-tuple-with-replac
 describe('parseRelationTupleWithReplacements tests', () => {
   it('simple replacements with subject', () => {
     const relationTupleWithReplacements = parseRelationTupleWithReplacements(
-      ({ namespace, object, relation, subject }) =>
-        `${namespace}:${object}#${relation}@${subject}`
+      ({ namespace, object, relation, subject }) => `${namespace}:${object}#${relation}@${subject}`,
     ).unwrapOrThrow();
 
     const relationTuple = applyReplacements(relationTupleWithReplacements, {
@@ -27,15 +26,8 @@ describe('parseRelationTupleWithReplacements tests', () => {
   // TODO: add support for parentheses
   it.skip('simple replacements with (subjectSet)', () => {
     const relationTupleWithReplacements = parseRelationTupleWithReplacements(
-      ({
-        namespace,
-        object,
-        relation,
-        subjectNamespace,
-        subjectObject,
-        subjectRelation,
-      }) =>
-        `${namespace}:${object}#${relation}@(${subjectNamespace}:${subjectObject}#${subjectRelation})`
+      ({ namespace, object, relation, subjectNamespace, subjectObject, subjectRelation }) =>
+        `${namespace}:${object}#${relation}@(${subjectNamespace}:${subjectObject}#${subjectRelation})`,
     ).unwrapOrThrow();
 
     const relationTuple = applyReplacements(relationTupleWithReplacements, {
@@ -61,8 +53,7 @@ describe('parseRelationTupleWithReplacements tests', () => {
 
   it('simple replacements with static part', () => {
     const relationTupleWithReplacements = parseRelationTupleWithReplacements(
-      ({ namespace, object, relation, subject }) =>
-        `*${namespace}*:*${object}*#*${relation}@${subject}*`
+      ({ namespace, object, relation, subject }) => `*${namespace}*:*${object}*#*${relation}@${subject}*`,
     ).unwrapOrThrow();
 
     const relationTuple = applyReplacements(relationTupleWithReplacements, {
@@ -83,7 +74,7 @@ describe('parseRelationTupleWithReplacements tests', () => {
   it('multiple replacements per part with subject', () => {
     const relationTupleWithReplacements = parseRelationTupleWithReplacements(
       ({ namespace, a, object, b, relation, c, subject, d }) =>
-        `*${namespace}-${a}-${namespace}*:*${object}-${b}*#*${relation}-${c}*@*${subject}-${d}*`
+        `*${namespace}-${a}-${namespace}*:*${object}-${b}*#*${relation}-${c}*@*${subject}-${d}*`,
     ).unwrapOrThrow();
 
     const relationTuple = applyReplacements(relationTupleWithReplacements, {
@@ -116,13 +107,10 @@ describe('parseRelationTupleWithReplacements tests', () => {
 
     const relationTupleWithReplacements = parseRelationTupleWithReplacements(
       (r: typeof replacements) =>
-        `${r.numberInt}|${r.numberFP}|${r.booleanTrue}|${r.booleanFalse}|${r.string}:object#relation@subject`
+        `${r.numberInt}|${r.numberFP}|${r.booleanTrue}|${r.booleanFalse}|${r.string}:object#relation@subject`,
     ).unwrapOrThrow();
 
-    const relationTuple = applyReplacements(
-      relationTupleWithReplacements,
-      replacements
-    );
+    const relationTuple = applyReplacements(relationTupleWithReplacements, replacements);
 
     expect(relationTuple).toEqual({
       namespace: '1|1.5|true|false|myTestString',
@@ -147,17 +135,11 @@ describe('parseRelationTupleWithReplacements tests', () => {
         },
       };
 
-      const relationTupleWithReplacements = parseRelationTupleWithReplacements<
-        typeof replacements
-      >(
-        ({ object, relation, nest }) =>
-          `${object.namespace}:${object.object}#${relation}@${nest.nest.subject}`
+      const relationTupleWithReplacements = parseRelationTupleWithReplacements<typeof replacements>(
+        ({ object, relation, nest }) => `${object.namespace}:${object.object}#${relation}@${nest.nest.subject}`,
       ).unwrapOrThrow();
 
-      const relationTuple = applyReplacements(
-        relationTupleWithReplacements,
-        replacements
-      );
+      const relationTuple = applyReplacements(relationTupleWithReplacements, replacements);
 
       expect(relationTuple).toEqual({
         namespace: 'aaa',
@@ -181,17 +163,12 @@ describe('parseRelationTupleWithReplacements tests', () => {
         },
       };
 
-      const relationTupleWithReplacements = parseRelationTupleWithReplacements<
-        typeof replacements
-      >(
+      const relationTupleWithReplacements = parseRelationTupleWithReplacements<typeof replacements>(
         ({ object, relation, nest }) =>
-          `${object.namespace}:${object.namespace}${object.object}#df${relation}dfg${nest.nest.subject}sdf@asd${nest.nest.subject}`
+          `${object.namespace}:${object.namespace}${object.object}#df${relation}dfg${nest.nest.subject}sdf@asd${nest.nest.subject}`,
       ).unwrapOrThrow();
 
-      const relationTuple = applyReplacements(
-        relationTupleWithReplacements,
-        replacements
-      );
+      const relationTuple = applyReplacements(relationTupleWithReplacements, replacements);
 
       expect(relationTuple).toEqual({
         namespace: 'aaa',

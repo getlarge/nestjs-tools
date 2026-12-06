@@ -39,13 +39,11 @@ describe('RegistrationCommand', () => {
     it('should register user and create identity', async () => {
       const email = 'test@test.it';
       const password = 'password';
-      oryFrontendService.createNativeRegistrationFlow = jest
-        .fn()
-        .mockResolvedValue({
-          data: {
-            id: 'flow-id',
-          },
-        });
+      oryFrontendService.createNativeRegistrationFlow = jest.fn().mockResolvedValue({
+        data: {
+          id: 'flow-id',
+        },
+      });
       oryFrontendService.updateRegistrationFlow = jest.fn().mockResolvedValue({
         data: {
           identity: {
@@ -57,19 +55,11 @@ describe('RegistrationCommand', () => {
       expect(oryFrontendService.config.basePath).toBe('http://localhost');
       CommandTestFactory.setAnswers([password]);
       await expect(
-        CommandTestFactory.run(app, [
-          'register',
-          '--email',
-          email,
-          '--basePath',
-          'http://localhost:4433',
-        ])
+        CommandTestFactory.run(app, ['register', '--email', email, '--basePath', 'http://localhost:4433']),
       ).resolves.toBeUndefined();
 
       expect(oryFrontendService.config.basePath).toBe('http://localhost:4433');
-      expect(
-        oryFrontendService.createNativeRegistrationFlow
-      ).toHaveBeenCalled();
+      expect(oryFrontendService.createNativeRegistrationFlow).toHaveBeenCalled();
       expect(oryFrontendService.updateRegistrationFlow).toHaveBeenCalledWith({
         flow: 'flow-id',
         updateRegistrationFlowBody: {

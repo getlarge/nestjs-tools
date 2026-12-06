@@ -19,12 +19,8 @@ export class ExampleController {
         });
         req.client = client;
       },
-      accessTokenResolver: (ctx) =>
-        ctx
-          .switchToHttp()
-          .getRequest()
-          ?.headers?.authorization?.replace('Bearer ', ''),
-    })
+      accessTokenResolver: (ctx) => ctx.switchToHttp().getRequest()?.headers?.authorization?.replace('Bearer ', ''),
+    }),
   )
   @Get()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

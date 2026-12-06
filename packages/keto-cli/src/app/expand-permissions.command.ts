@@ -1,17 +1,10 @@
 import { OryPermissionsService } from '@getlarge/keto-client-wrapper';
-import {
-  createExpandPermissionQuery,
-  parseRelationTuple,
-} from '@getlarge/keto-relations-parser';
+import { createExpandPermissionQuery, parseRelationTuple } from '@getlarge/keto-relations-parser';
 import { Logger } from '@nestjs/common';
-import {
-  Configuration,
-  PermissionApiExpandPermissionsRequest,
-} from '@ory/client';
+import { Configuration, PermissionApiExpandPermissionsRequest } from '@ory/client';
 import { Command, CommandRunner, Option } from 'nest-commander';
 
-interface CommandOptions
-  extends Pick<Configuration, 'basePath' | 'accessToken'> {
+interface CommandOptions extends Pick<Configuration, 'basePath' | 'accessToken'> {
   tuple: PermissionApiExpandPermissionsRequest;
   depth: number;
 }
@@ -41,8 +34,7 @@ export class ExpandPermissionsCommand extends CommandRunner {
 
   @Option({
     flags: '-t, --tuple [string]',
-    description:
-      'Relationship tuple to expand from, using Zanzibar notation (without subject)',
+    description: 'Relationship tuple to expand from, using Zanzibar notation (without subject)',
     required: true,
   })
   parseRelationTuple(val: string): PermissionApiExpandPermissionsRequest {

@@ -9,14 +9,14 @@ export class OryFrontendService extends FrontendApi {
   constructor(
     @Inject(OryFrontendModuleOptions)
     options: OryFrontendModuleOptions,
-    @Inject(OryBaseService) baseService: OryBaseService
+    @Inject(OryBaseService) baseService: OryBaseService,
   ) {
     super(
       new Configuration({
         basePath: options.basePath,
       }),
       options.basePath,
-      baseService.axios as ConstructorParameters<typeof FrontendApi>[2]
+      baseService.axios as ConstructorParameters<typeof FrontendApi>[2],
     );
 
     this.configuration ??= new Configuration({

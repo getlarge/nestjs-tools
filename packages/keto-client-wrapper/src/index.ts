@@ -1,7 +1,4 @@
-export {
-  OryAuthorizationGuard,
-  OryAuthorizationGuardOptions,
-} from './lib/ory-authorization.guard';
+export { OryAuthorizationGuard, OryAuthorizationGuardOptions } from './lib/ory-authorization.guard';
 export {
   EnhancedRelationTupleFactory,
   getOryPermissionChecks,

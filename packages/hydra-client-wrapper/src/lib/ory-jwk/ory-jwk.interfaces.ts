@@ -1,20 +1,12 @@
 import { OryBaseModuleOptions } from '@getlarge/base-client-wrapper';
-import {
-  InjectionToken,
-  ModuleMetadata,
-  OptionalFactoryDependency,
-  Type,
-} from '@nestjs/common';
+import { InjectionToken, ModuleMetadata, OptionalFactoryDependency, Type } from '@nestjs/common';
 
 export interface IOryJwkModuleOptions extends OryBaseModuleOptions {
   basePath: string;
   accessToken?: string;
 }
 
-export class OryJwkModuleOptions
-  extends OryBaseModuleOptions
-  implements IOryJwkModuleOptions
-{
+export class OryJwkModuleOptions extends OryBaseModuleOptions implements IOryJwkModuleOptions {
   basePath: string;
   accessToken?: string;
   constructor(options: IOryJwkModuleOptions) {
@@ -28,8 +20,7 @@ export interface OryJwkModuleOptionsFactory {
   createOptions(): Promise<IOryJwkModuleOptions> | IOryJwkModuleOptions;
 }
 
-export interface OryJwkModuleAsyncOptions
-  extends Pick<ModuleMetadata, 'imports'> {
+export interface OryJwkModuleAsyncOptions extends Pick<ModuleMetadata, 'imports'> {
   useExisting?: Type<OryJwkModuleOptionsFactory>;
   useClass?: Type<OryJwkModuleOptionsFactory>;
   useFactory?: (

@@ -24,11 +24,10 @@ This repository contains several helpful packages for NestJS that I have develop
 
 ### Ory integration
 
-NestJS modules and CLIs for [Ory](https://www.ory.sh/) services, previously maintained in [getlarge/nestjs-ory-integration](https://github.com/getlarge/nestjs-ory-integration). These packages are MIT licensed (see each package's `LICENSE`).
+NestJS modules and CLIs for [Ory](https://www.ory.sh/) services, previously maintained in [getlarge/nestjs-ory-integration](https://github.com/getlarge/nestjs-ory-integration). These packages are MIT licensed (see each package's `LICENSE`). The client wrappers share the private [base-client-wrapper](./packages/base-client-wrapper/README.md), bundled into each of them.
 
 | Package                                                             | Description                                                                  | Version                                                                                                                                      |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Base-Client-Wrapper](./packages/base-client-wrapper/README.md)     | Shared NestJS module and HTTP client used by the Ory client wrappers.        | [![npm](https://img.shields.io/npm/v/@getlarge/base-client-wrapper?style=flat)](https://npmjs.org/package/@getlarge/base-client-wrapper)     |
 | [Hydra-Client-Wrapper](./packages/hydra-client-wrapper/README.md)   | A NestJS module wrapping the [Ory Hydra] API.                                | [![npm](https://img.shields.io/npm/v/@getlarge/hydra-client-wrapper?style=flat)](https://npmjs.org/package/@getlarge/hydra-client-wrapper)   |
 | [Keto-Client-Wrapper](./packages/keto-client-wrapper/README.md)     | A NestJS module wrapping the [Ory Keto] API, with an authorization guard.    | [![npm](https://img.shields.io/npm/v/@getlarge/keto-client-wrapper?style=flat)](https://npmjs.org/package/@getlarge/keto-client-wrapper)     |
 | [Keto-Relations-Parser](./packages/keto-relations-parser/README.md) | Parse and build Ory Keto relation tuples.                                    | [![npm](https://img.shields.io/npm/v/@getlarge/keto-relations-parser?style=flat)](https://npmjs.org/package/@getlarge/keto-relations-parser) |

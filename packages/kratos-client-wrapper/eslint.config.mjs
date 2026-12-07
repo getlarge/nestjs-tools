@@ -23,7 +23,7 @@ export default [
           checkMissingDependencies: true,
           checkObsoleteDependencies: true,
           checkVersionMismatches: true,
-          ignoredDependencies: ['@nestjs/axios', 'axios'],
+          ignoredDependencies: ['@getlarge/base-client-wrapper', '@nestjs/axios', 'axios'],
         },
       ],
     },

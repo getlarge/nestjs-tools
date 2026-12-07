@@ -1,6 +1,7 @@
 {
   "name": "@getlarge/base-client-wrapper",
   "version": "0.1.8",
+  "private": true,
   "type": "commonjs",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -31,9 +32,6 @@
   "license": "MIT",
   "author": "Edouard Maleix <ed@getlarge.eu>",
   "homepage": "https://github.com/getlarge/nestjs-tools/tree/main/packages/base-client-wrapper",
-  "publishConfig": {
-    "access": "public"
-  },
   "dependencies": {
     "tslib": "^2.7.0"
   },

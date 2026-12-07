@@ -40,8 +40,10 @@
     "access": "public"
   },
   "dependencies": {
-    "@getlarge/base-client-wrapper": "0.1.8",
     "tslib": "^2.7.0"
+  },
+  "devDependencies": {
+    "@getlarge/base-client-wrapper": "0.1.8"
   },
   "peerDependencies": {
     "@nestjs/axios": "^3 || ^4",

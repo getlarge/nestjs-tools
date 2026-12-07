@@ -30,4 +30,4 @@ npm only accepts a trusted publisher for a package that already exists: publish 
 
 ## Private `base-client-wrapper`
 
-`@getlarge/base-client-wrapper` is private and never published. The Hydra, Keto and Kratos client wrappers list it as a dev dependency and ship a copy of it: their `bundle-base-client-wrapper` target (run before `nx-release-publish`) copies its build into `dist/vendor/base-client-wrapper` and rewrites the imports to relative paths. A change to the base package only reaches npm when the wrappers are released, so scope such commits to the wrappers too, for example `fix(keto-client-wrapper,kratos-client-wrapper): ...`.
+`@getlarge/base-client-wrapper` is private and never published. The Hydra, Keto and Kratos client wrappers list it as a dev dependency and ship a copy of it: their `bundle-base-client-wrapper` target (run before `nx-release-publish`) copies its build into `dist/vendor/base-client-wrapper` and rewrites the imports to relative paths. Nx counts commits to the base package as changes to the wrappers, so they are released when it changes.

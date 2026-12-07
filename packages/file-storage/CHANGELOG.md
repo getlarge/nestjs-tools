@@ -161,14 +161,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-# [0.8.0](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-file-storage@0.7.0...nestjs-tools-file-storage@0.8.0) (2023-10-11)
+# 0.8.0 (2023-10-11)
 
 ### Features
 
 - **file-storage:** create FileStorageWritable type with `done` event ([6eed261](https://github.com/getlarge/nestjs-tools/commit/6eed261c06f147f5bddd2b9e643da2c52fcd32af))
 - **file-storage:** emit 'done' event once file is fully written ([f8b1a02](https://github.com/getlarge/nestjs-tools/commit/f8b1a02eef9924f51da3105315cb476d643865d7))
 
-# [0.7.0](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-file-storage@0.6.3...nestjs-tools-file-storage@0.7.0) (2023-09-04)
+# 0.7.0 (2023-09-04)
 
 ### Bug Fixes
 
@@ -179,11 +179,11 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 - **file-storage:** allow custom S3 logger and make config readonly ([2a09f02](https://github.com/getlarge/nestjs-tools/commit/2a09f0238ea26bf057e6df1c5b301cf22a6ea07f))
 
-## [0.6.3](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-file-storage@0.6.2...nestjs-tools-file-storage@0.6.3) (2023-04-05)
+## 0.6.3 (2023-04-05)
 
 **Note:** Version bump only for package nestjs-tools-file-storage
 
-## [0.6.2](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-file-storage@0.6.1...nestjs-tools-file-storage@0.6.2) (2023-04-04)
+## 0.6.2 (2023-04-04)
 
 ### BREAKING CHANGES
 
@@ -197,7 +197,7 @@ Use AWS SDK v3:
 
 - return folders and filenames from readDir S3 ([d6437fa](https://github.com/getlarge/nestjs-tools/commit/d6437fa5155177baf7ed13dfafaa527e82731256))
 
-## [0.6.1](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-file-storage@0.6.0...nestjs-tools-file-storage@0.6.1) (2022-11-30)
+## 0.6.1 (2022-11-30)
 
 ### Bug Fixes
 
@@ -207,7 +207,7 @@ Use AWS SDK v3:
 
 - **file-storage:** come back to computed property ([76f6680](https://github.com/getlarge/nestjs-tools/commit/76f6680bb1e1157aea5b8ac168c05a846d498751))
 
-# [0.6.0](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-file-storage@0.5.0...nestjs-tools-file-storage@0.6.0) (2022-10-31)
+# 0.6.0 (2022-10-31)
 
 ### Bug Fixes
 
@@ -218,7 +218,7 @@ Use AWS SDK v3:
 
 - **file-storage:** create and apply internal MethodType ([b77fdc0](https://github.com/getlarge/nestjs-tools/commit/b77fdc0071521415ce7afc7270cf281d365fc1bb))
 
-# [0.5.0](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-file-storage@0.4.8...nestjs-tools-file-storage@0.5.0) (2022-10-27)
+# 0.5.0 (2022-10-27)
 
 ### Bug Fixes
 
@@ -231,11 +231,11 @@ Use AWS SDK v3:
 - **file-storage:** create `FileStorageModule` ([07237e1](https://github.com/getlarge/nestjs-tools/commit/07237e1321468ba167fd5b5957e5c24a590d0f5f))
 - **file-storage:** create `FileStorageService` ([e332a0e](https://github.com/getlarge/nestjs-tools/commit/e332a0ecfa4d91253c01c9d2ff0c0dd7b4fbd885))
 
-## [0.4.8](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-file-storage@0.4.7...nestjs-tools-file-storage@0.4.8) (2022-08-09)
+## 0.4.8 (2022-08-09)
 
 **Note:** Version bump only for package nestjs-tools-file-storage
 
-## [0.4.7](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-file-storage@0.4.6...nestjs-tools-file-storage@0.4.7) (2022-06-02)
+## 0.4.7 (2022-06-02)
 
 **Note:** Version bump only for package nestjs-tools-file-storage
 

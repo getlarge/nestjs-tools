@@ -88,11 +88,11 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-## [0.5.1](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-amqp-transport@0.5.0...nestjs-tools-amqp-transport@0.5.1) (2023-09-04)
+## 0.5.1 (2023-09-04)
 
 **Note:** Version bump only for package nestjs-tools-amqp-transport
 
-# [0.5.0](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-amqp-transport@0.4.3...nestjs-tools-amqp-transport@0.5.0) (2023-01-05)
+# 0.5.0 (2023-01-05)
 
 ### Bug Fixes
 
@@ -102,17 +102,17 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 - **amqp-transport:** add options to selectively enable amqp assertions ([b8b36c6](https://github.com/getlarge/nestjs-tools/commit/b8b36c6a15886e5a736649f2e0211051e2c88f5d))
 
-## [0.4.3](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-amqp-transport@0.4.2...nestjs-tools-amqp-transport@0.4.3) (2022-12-21)
+## 0.4.3 (2022-12-21)
 
 **Note:** Version bump only for package nestjs-tools-amqp-transport
 
-## [0.4.2](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-amqp-transport@0.4.1...nestjs-tools-amqp-transport@0.4.2) (2022-12-07)
+## 0.4.2 (2022-12-07)
 
 ### Bug Fixes
 
 - **amqp-transport:** set proper types for AmqpOptions.socketOptions ([f57a0d1](https://github.com/getlarge/nestjs-tools/commit/f57a0d152421347d3fa23f6f4b72792cc18a0f2e))
 
-## [0.4.1](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-amqp-transport@0.4.0...nestjs-tools-amqp-transport@0.4.1) (2022-11-30)
+## 0.4.1 (2022-11-30)
 
 ### Bug Fixes
 
@@ -120,7 +120,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 - **amqp-transport:** improve channel error handling in consumer ([e0eb127](https://github.com/getlarge/nestjs-tools/commit/e0eb127d0319c8259d46177860b4ddbf3068ce24))
 - **amqp-transport:** wait for channel readiness ([b43a667](https://github.com/getlarge/nestjs-tools/commit/b43a667a853a9ebed75e80549fd2b24d2a9889ab))
 
-# [0.4.0](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-amqp-transport@0.3.2...nestjs-tools-amqp-transport@0.4.0) (2022-09-14)
+# 0.4.0 (2022-09-14)
 
 ### Bug Fixes
 
@@ -130,17 +130,17 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 - **amqp-transport:** apply latest changes from NestJS RMQ ([357bb9e](https://github.com/getlarge/nestjs-tools/commit/357bb9ee369d3849666e627da01c48a1134e03b0))
 
-## [0.3.2](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-amqp-transport@0.3.1...nestjs-tools-amqp-transport@0.3.2) (2022-08-09)
+## 0.3.2 (2022-08-09)
 
 **Note:** Version bump only for package nestjs-tools-amqp-transport
 
-## [0.3.1](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-amqp-transport@0.3.0...nestjs-tools-amqp-transport@0.3.1) (2022-08-03)
+## 0.3.1 (2022-08-03)
 
 ### Bug Fixes
 
 - **amqp-transport:** add missing callback ([036c1e6](https://github.com/getlarge/nestjs-tools/commit/036c1e6a50e5abc3602d94d6a907399d4364c10c))
 
-# [0.3.0](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-amqp-transport@0.2.2...nestjs-tools-amqp-transport@0.3.0) (2022-06-14)
+# 0.3.0 (2022-06-14)
 
 ### Bug Fixes
 
@@ -150,7 +150,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 - **amqp-transport:** add AMQP record serializer ([edc4b7e](https://github.com/getlarge/nestjs-tools/commit/edc4b7eec751145c989ef4e2321e29f6c8dd45d9))
 
-## [0.2.2](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-amqp-transport@0.2.1...nestjs-tools-amqp-transport@0.2.2) (2022-06-02)
+## 0.2.2 (2022-06-02)
 
 **Note:** Version bump only for package nestjs-tools-amqp-transport
 

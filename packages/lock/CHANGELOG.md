@@ -84,23 +84,23 @@ This was a version bump only for nestjs-tools-lock to align it with other projec
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-# [0.7.0](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-lock@0.6.1...nestjs-tools-lock@0.7.0) (2023-09-04)
+# 0.7.0 (2023-09-04)
 
 ### Features
 
 - **lock:** allow module to be global ([f956e25](https://github.com/getlarge/nestjs-tools/commit/f956e25f1b871a9c1a71e986118b01e1e8c88bd6))
 
-## [0.6.1](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-lock@0.6.0...nestjs-tools-lock@0.6.1) (2022-12-21)
+## 0.6.1 (2022-12-21)
 
 **Note:** Version bump only for package nestjs-tools-lock
 
-# [0.6.0](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-lock@0.5.0...nestjs-tools-lock@0.6.0) (2022-09-09)
+# 0.6.0 (2022-09-09)
 
 ### Features
 
 - **lock:** export LockService ([192ee1a](https://github.com/getlarge/nestjs-tools/commit/192ee1aee3c3ad0878cca115736e731b7cff9d38))
 
-# [0.5.0](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-lock@0.4.4...nestjs-tools-lock@0.5.0) (2022-08-09)
+# 0.5.0 (2022-08-09)
 
 ### Features
 
@@ -110,7 +110,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 - **lock:** replace redis and warlock
 
-## [0.4.4](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-lock@0.4.3...nestjs-tools-lock@0.4.4) (2022-06-02)
+## 0.4.4 (2022-06-02)
 
 **Note:** Version bump only for package nestjs-tools-lock
 

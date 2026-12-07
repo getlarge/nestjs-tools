@@ -44,7 +44,7 @@ This was a version bump only for typed-event-emitter to align it with other proj
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-## [0.1.1](https://github.com/getlarge/nestjs-tools/compare/typed-event-emitter@0.1.0...typed-event-emitter@0.1.1) (2023-09-04)
+## 0.1.1 (2023-09-04)
 
 **Note:** Version bump only for package typed-event-emitter
 

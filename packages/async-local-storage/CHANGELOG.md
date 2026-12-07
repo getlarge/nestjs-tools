@@ -47,17 +47,17 @@ This was a version bump only for nestjs-tools-async-local-storage to align it wi
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-## [0.2.2](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-async-local-storage@0.2.1...nestjs-tools-async-local-storage@0.2.2) (2023-09-04)
+## 0.2.2 (2023-09-04)
 
 **Note:** Version bump only for package nestjs-tools-async-local-storage
 
-## [0.2.1](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-async-local-storage@0.2.0...nestjs-tools-async-local-storage@0.2.1) (2023-02-06)
+## 0.2.1 (2023-02-06)
 
 ### Bug Fixes
 
 - **async-local-storage:** make access to `AsyncLocalStorageService` static methods safe ([30c0770](https://github.com/getlarge/nestjs-tools/commit/30c07707945eaa06d45aa1d56c4cdf76b1fd5e19))
 
-# [0.2.0](https://github.com/getlarge/nestjs-tools/compare/nestjs-tools-async-local-storage@0.1.0...nestjs-tools-async-local-storage@0.2.0) (2023-02-03)
+# 0.2.0 (2023-02-03)
 
 ### Bug Fixes
 

@@ -12,7 +12,7 @@ All packages in `packages/*` are versioned independently with [Nx Release](https
 
 ## npm trusted publishing (OIDC)
 
-The workflow authenticates to npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers): GitHub issues an OIDC token to the `publish` job (`id-token: write`), and npm (>= 11.5.1) exchanges it for a short-lived publish token. There is no `NPM_TOKEN` secret, and provenance attestations are generated automatically.
+The workflow authenticates to npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers): GitHub issues an OIDC token to the `publish` job (`id-token: write`), and npm (>= 11.5.1, bundled with the latest Node 24.x) exchanges it for a short-lived publish token. There is no `NPM_TOKEN` secret, and provenance attestations are generated automatically.
 
 Every public package must declare this workflow as its trusted publisher (repository `getlarge/nestjs-tools`, workflow `release.yml`, environment `npm-publish`). Register them all at once, logged in to npm as an owner of the packages:
 

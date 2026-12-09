@@ -116,6 +116,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
+          # Latest patch of each major, not the runner's cached one, to avoid engine warnings.
+          check-latest: true
           cache: 'npm'
 
       - name: Derive appropriate SHAs for base and head for `nx affected` commands

@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import axios, { AxiosError } from 'axios';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import request from 'supertest';
@@ -62,7 +62,7 @@ describe('Hydra client wrapper E2E', () => {
 
   beforeAll(() => {
     if (!process.env['CI']) {
-      execSync(`docker compose -f ${dockerComposeFile} up -d --wait`, {
+      execFileSync('docker', ['compose', '-f', dockerComposeFile, 'up', '-d', '--wait'], {
         stdio: 'ignore',
       });
     }
@@ -70,7 +70,7 @@ describe('Hydra client wrapper E2E', () => {
 
   afterAll(() => {
     if (!process.env['CI']) {
-      execSync(`docker compose -f ${dockerComposeFile} down`, {
+      execFileSync('docker', ['compose', '-f', dockerComposeFile, 'down'], {
         stdio: 'ignore',
       });
     }

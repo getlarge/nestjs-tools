@@ -6,7 +6,7 @@ import {
 } from '@getlarge/keto-relations-parser';
 import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import request from 'supertest';
 
@@ -53,7 +53,7 @@ describe('Keto client wrapper E2E', () => {
 
   beforeAll(() => {
     if (!process.env['CI']) {
-      execSync(`docker compose -f ${dockerComposeFile} up -d --wait`, {
+      execFileSync('docker', ['compose', '-f', dockerComposeFile, 'up', '-d', '--wait'], {
         stdio: 'ignore',
       });
     }
@@ -61,7 +61,7 @@ describe('Keto client wrapper E2E', () => {
 
   afterAll(() => {
     if (!process.env['CI']) {
-      execSync(`docker compose -f ${dockerComposeFile} down`, {
+      execFileSync('docker', ['compose', '-f', dockerComposeFile, 'down'], {
         stdio: 'ignore',
       });
     }

@@ -214,6 +214,50 @@ describe('parseRelationTuple tests', () => {
         RelationTupleSyntaxError,
       );
     });
+
+    it.each([
+      ['namespace:object@subject', 16, '@'],
+      ['object#relation', 6, '#'],
+      ['namespace::object#relation@id', 10, ':'],
+      ['namespace:object#relation@subjectObject#relation@sdf', 39, '#'],
+      ['namespace:object#relation@', 26, undefined],
+    ])('reports where %s is invalid', (str, charPositionInLine, offendingSymbol) => {
+      const result = parseRelationTuple(str);
+
+      expect(result.hasError()).toBe(true);
+      const { data } = (result as ResultError<RelationTuple, RelationTupleSyntaxError>).error;
+      expect(data).toEqual({
+        errors: [{ wholeInput: str, line: 1, charPositionInLine, ...(offendingSymbol && { offendingSymbol }) }],
+      });
+    });
+  });
+
+  describe('runs in linear time', () => {
+    // Inputs that made the previous regex backtrack quadratically (CodeQL js/polynomial-redos).
+    const repeat = 20_000;
+    it.each([
+      ['9#' + '9#9'.repeat(repeat) + '@:'],
+      ['9#?@' + '9#9@9'.repeat(repeat) + '@:'],
+      ['9#?@9#' + '#'.repeat(repeat) + '@:'],
+      ['namespace:object#relation@' + 'a'.repeat(repeat * 3) + ':#'],
+    ])('rejects a %#. crafted input quickly', (str) => {
+      const start = process.hrtime.bigint();
+      const result = parseRelationTuple(str);
+      const elapsedMs = nsToMs(process.hrtime.bigint() - start);
+
+      expect(result.hasError()).toBe(true);
+      expect(elapsedMs).toBeLessThan(50n);
+    });
+
+    it('parses a long valid tuple quickly', () => {
+      const id = 'a'.repeat(repeat * 3);
+      const start = process.hrtime.bigint();
+      const result = parseRelationTuple(`namespace:${id}#relation@subjectNamespace:${id}#subjectRelation`);
+      const elapsedMs = nsToMs(process.hrtime.bigint() - start);
+
+      expect(result.hasValue()).toBe(true);
+      expect(elapsedMs).toBeLessThan(50n);
+    });
   });
 });
 

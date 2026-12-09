@@ -18,11 +18,12 @@ Every public package must declare this workflow as its trusted publisher (reposi
 
 ```sh
 npm login
-tools/scripts/npm-trust.sh --dry-run  # preview
-tools/scripts/npm-trust.sh
+tools/scripts/npm-trust.sh --dry-run                 # preview, all public packages
+tools/scripts/npm-trust.sh                           # all public packages
+tools/scripts/npm-trust.sh @getlarge/keto-cli ...    # only the packages listed
 ```
 
-The script uses `npm trust github` (npm >= 11.10) and skips packages that already trust this repository. The same settings can be edited by hand on npmjs.com under **Settings → Trusted publishing**.
+The script uses `npm trust github` (npm >= 11.10). npm may ask you to confirm each package in the browser (2FA). Packages that already have a matching trusted publisher (HTTP 409) are listed as already configured. The same settings can be edited by hand on npmjs.com under **Settings → Trusted publishing**.
 
 Once a package has published successfully through the workflow, set **Settings → Publishing access** to _Require two-factor authentication and disallow tokens_ so only the workflow can publish it.
 

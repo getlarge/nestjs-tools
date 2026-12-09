@@ -49,6 +49,8 @@ jobs:
 
     strategy:
       matrix:
+        # 22.x: lowest version allowed by `engines`. 24.x: the project version from .tool-versions.
+        # Keep these labels: `setup-and-test (22.x)` and `setup-and-test (24.x)` are required checks on main.
         node-version: [22.x, 24.x]
 
     services:
@@ -115,8 +117,9 @@ jobs:
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-          # Latest patch of each major, not the runner's cached one, to avoid engine warnings.
+          node-version: ${{ matrix.node-version == '22.x' && '22.x' || '' }}
+          node-version-file: ${{ matrix.node-version == '24.x' && '.tool-versions' || '' }}
+          # Latest patch of that major, not the runner's cached one, to avoid engine warnings.
           check-latest: true
           cache: 'npm'
 

@@ -69,8 +69,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.x
-          # Latest 24.x patch, not the runner's cached one, to avoid engine warnings.
+          node-version-file: .tool-versions
+          # Latest patch of that major, not the runner's cached one, to avoid engine warnings.
           check-latest: true
           registry-url: https://registry.npmjs.org
 
@@ -105,8 +105,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.x
-          # Latest 24.x patch, not the runner's cached one, to avoid engine warnings.
+          node-version-file: .tool-versions
+          # Latest patch of that major, not the runner's cached one, to avoid engine warnings.
           check-latest: true
           registry-url: https://registry.npmjs.org
 

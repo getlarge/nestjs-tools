@@ -8,6 +8,16 @@ on:
         required: false
         type: boolean
         default: true
+      specifier:
+        description: Version bump for every released package. "conventional-commits" derives it from the commit history.
+        required: false
+        type: choice
+        default: conventional-commits
+        options:
+          - conventional-commits
+          - patch
+          - minor
+          - major
       first_release:
         description: Bootstrap projects that do not yet have a release tag.
         required: false
@@ -79,10 +89,14 @@ jobs:
       - name: Preview Nx Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SPECIFIER: ${{ inputs.specifier }}
         run: |
           set -euo pipefail
 
           release_args=(--skip-publish --verbose)
+          if [[ "$SPECIFIER" != 'conventional-commits' ]]; then
+            release_args=("$SPECIFIER" "${release_args[@]}")
+          fi
           if [[ '${{ inputs.first_release }}' == 'true' ]]; then
             release_args+=(--first-release)
           fi
@@ -120,12 +134,16 @@ jobs:
       - name: Run Nx Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SPECIFIER: ${{ inputs.specifier }}
           NPM_CONFIG_ACCESS: public
           NPM_CONFIG_PROVENANCE: 'true'
         run: |
           set -euo pipefail
 
           release_args=(--skip-publish --verbose)
+          if [[ "$SPECIFIER" != 'conventional-commits' ]]; then
+            release_args=("$SPECIFIER" "${release_args[@]}")
+          fi
           publish_args=(--verbose)
           if [[ '${{ inputs.first_release }}' == 'true' ]]; then
             release_args+=(--first-release)

@@ -9,6 +9,10 @@ All packages in `packages/*` are versioned independently with [Nx Release](https
    - `dry_run: true` (default) previews version bumps and changelogs.
    - `dry_run: false` bumps versions from conventional commits, writes changelogs, commits and tags (`<project>@<version>`), pushes to `main`, creates GitHub releases and publishes to npm.
    - `publish_only: true` re-publishes the versions already tagged on `main` (for example after a failed publish).
+   - `specifier` (default `conventional-commits`) forces the same bump (`patch`, `minor` or `major`) on every package instead of deriving it from commits.
+
+> [!NOTE]
+> The history merged from `nestjs-ory-integration` is not an ancestor of the older `nestjs-tools` tags, so until every package has been released once after the merge, Nx sees its `feat:` commits (which touched root files) as changes to all packages. Run that first release with `specifier: patch` so no package gets an unwarranted minor bump.
 
 ## npm trusted publishing (OIDC)
 

@@ -8,15 +8,32 @@ import {
   Stats,
   unlink,
 } from 'node:fs';
-import { access, mkdir, readdir, readFile, rename, rm, stat as statPromise, writeFile } from 'node:fs/promises';
+import {
+  access,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat as statPromise,
+  unlink as unlinkPromise,
+  writeFile,
+} from 'node:fs/promises';
 import { dirname, normalize, resolve as resolvePath, sep } from 'node:path';
 import { Readable } from 'node:stream';
 
 import { abortable, cancellableStream, uploadCompletion } from './cancellation';
+import { deleteManyInBatches } from './delete-many';
 import type { FileStorage } from './file-storage.class';
-import type { FileStorageBaseArgs, FileStorageConfig, FileStorageConfigFactory } from './file-storage.types';
+import type {
+  FileStorageBaseArgs,
+  FileStorageConfig,
+  FileStorageConfigFactory,
+  FileStorageDeleteManyResult,
+} from './file-storage.types';
 import type {
   FileStorageLocalDeleteDir,
+  FileStorageLocalDeleteMany,
   FileStorageLocalDownloadFile,
   FileStorageLocalDownloadStream,
   FileStorageLocalFileExists,
@@ -178,6 +195,32 @@ export class FileStorageLocal implements FileStorage {
         new Promise<boolean>((resolve, reject) =>
           unlink(fileName, (err) => (err && err.code !== 'ENOENT' ? reject(err) : resolve(true))),
         ),
+    );
+  }
+
+  deleteMany(args: FileStorageLocalDeleteMany): Promise<FileStorageDeleteManyResult> {
+    return deleteManyInBatches(
+      args,
+      16,
+      (path) => this.transformFilePath(path, MethodTypes.DELETE, args.request),
+      async (items) => {
+        const outcomes = await Promise.all(
+          items.map(async ({ filePath, key }) => {
+            try {
+              await abortable(args.signal, () => unlinkPromise(key));
+              return { deleted: [filePath], failed: [] };
+            } catch (error) {
+              args.signal?.throwIfAborted();
+              if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { deleted: [filePath], failed: [] };
+              return { deleted: [], failed: [{ filePath, scope: 'file' as const, error }] };
+            }
+          }),
+        );
+        return {
+          deleted: outcomes.flatMap((outcome) => outcome.deleted),
+          failed: outcomes.flatMap((outcome) => outcome.failed),
+        };
+      },
     );
   }
 

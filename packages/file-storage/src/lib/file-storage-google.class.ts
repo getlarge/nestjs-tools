@@ -4,12 +4,14 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
 import { abortable, cancellableStream, uploadCompletion } from './cancellation';
+import { deleteManyInBatches } from './delete-many';
 import type { FileStorage } from './file-storage.class';
-import type { FileStorageConfig, FileStorageConfigFactory } from './file-storage.types';
+import type { FileStorageConfig, FileStorageConfigFactory, FileStorageDeleteManyResult } from './file-storage.types';
 import type {
   FileStorageGoogleConfig,
   FileStorageGoogleDeleteDir,
   FileStorageGoogleDeleteFile,
+  FileStorageGoogleDeleteMany,
   FileStorageGoogleDownloadFile,
   FileStorageGoogleDownloadStream,
   FileStorageGoogleFileExists,
@@ -21,6 +23,7 @@ import type {
   FileStorageGoogleUploadFile,
   FileStorageGoogleUploadStream,
 } from './file-storage-google.types';
+import { googleDeleteBatch } from './google-delete-many';
 import { loadPackage } from './helpers';
 import { FileStorageWritable, MethodTypes } from './types';
 
@@ -162,6 +165,15 @@ export class FileStorageGoogle implements FileStorage {
       args.signal?.throwIfAborted();
       return false;
     }
+  }
+
+  deleteMany(args: FileStorageGoogleDeleteMany): Promise<FileStorageDeleteManyResult> {
+    return deleteManyInBatches(
+      args,
+      100,
+      (path) => this.transformFilePath(path, MethodTypes.DELETE, args.request, args.options),
+      (items) => googleDeleteBatch(this.config.storage, this.config.bucket, items, args),
+    );
   }
 
   async getFileMeta(args: FileStorageGoogleGetFileMeta): Promise<FileStorageGoogleGetFileMetaOutput> {

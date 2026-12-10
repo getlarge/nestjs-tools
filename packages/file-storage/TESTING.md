@@ -33,8 +33,8 @@ S3 uses path-style requests. GCS uses an explicit credential-free
 `PassThroughClient`; SDK v9's custom-endpoint flag alone does not prevent ADC
 lookup. Every run uses a random prefix and only removes its own objects.
 
-`test/fixtures/provider-contract.ts` is the single behavioural contract for S3
-and GCS. Adapters only configure providers and normalize metadata size. The
+`test/fixtures/provider-contract.ts` is the shared emulator contract for S3 and
+GCS. Adapters only configure providers and normalize metadata size. The
 contract covers buffered and multi-chunk streaming upload/download, existence,
 move, metadata, listing and deletion. It runs under native `node:test` because
 Google SDK v9's ESM HTTP transport cannot run faithfully inside Jest's CommonJS
@@ -58,3 +58,30 @@ always executes, even when file-storage is unaffected or cached. The remaining
 checks keep the repository's existing Nx Cloud token and protected-main
 configuration. Forks receive no repository secrets; the storage suite needs
 only the local emulators.
+
+## Optional authenticated cloud tests
+
+The original S3 and Google cloud suites are skipped unless
+`RUN_CLOUD_STORAGE_TESTS` is exactly `true`. To run only those suites without
+starting emulators, configure dedicated existing test buckets and run:
+
+```sh
+RUN_CLOUD_STORAGE_TESTS=true \
+  S3_BUCKET=<dedicated-s3-test-bucket> S3_REGION=<aws-region> \
+  GC_BUCKET=<dedicated-gcs-test-bucket> GC_PROJECT_ID=<gcp-project> \
+  npx nx test nestjs-tools-file-storage --skip-nx-cache --runInBand --collectCoverage=false \
+  --testPathPatterns='file-storage-(s3|google)\.spec\.ts$'
+```
+
+`--collectCoverage=false` avoids applying whole-package coverage thresholds to
+these selected integration suites. `--skip-nx-cache` forces a fresh authenticated
+run. The flag is also included in
+the storage test hash so an ordinary cached run with skipped cloud cases cannot
+be reused when the flag changes.
+
+S3 uses the normal AWS credential chain (including profiles); Google uses ADC.
+Each selected suite requires only its own bucket configuration and rejects
+emulator endpoint overrides. No buckets are created. Every suite generates a
+unique object prefix and confines cleanup to that prefix. The opt-in suites
+exercise authenticated cloud behavior; the default contract remains local and
+never uses ambient cloud credentials. PR CI keeps the default behavior.

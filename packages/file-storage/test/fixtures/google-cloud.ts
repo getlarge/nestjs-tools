@@ -7,34 +7,47 @@ import { pipeline } from 'node:stream/promises';
 import { after as afterAll, before as beforeAll, describe, it as nodeIt } from 'node:test';
 
 import { FileStorageModule, FileStorageService, StorageType } from '../../src';
-import { createDummyFile, delay, fileExists, readDir, testMap } from '../file-storage-cases';
-
-const { description, storageType, options } = testMap[2];
+import {
+  cloudTestsEnabled,
+  createCloudPrefix,
+  createDummyFile,
+  delay,
+  fileExists,
+  googleCloudSetup,
+  readDir,
+} from '../file-storage-cloud-cases';
 
 // Keep the cloud cases' existing individual deadlines when using node:test.
 function it(name: string, run: () => Promise<void>, timeout = 10_000) {
   nodeIt(name, { timeout }, run);
 }
 
-describe(description, () => {
+describe('file-storage-GC live contract', { skip: !cloudTestsEnabled() }, () => {
   let fileStorage: FileStorageService<StorageType.GC>;
+  let module: TestingModule;
 
   beforeAll(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      imports: [FileStorageModule.forRoot(storageType, options)],
+    const setup = googleCloudSetup();
+    const prefix = createCloudPrefix();
+    module = await Test.createTestingModule({
+      imports: [FileStorageModule.forRoot(StorageType.GC, { [StorageType.GC]: { setup } })],
     }).compile();
 
     fileStorage = module.get(FileStorageService);
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     fileStorage['fileStorage'].config!.filePath = (options: { request?: Request; fileName: string }): string => {
       const { fileName } = options;
-      return process.env.PREFIX ? `${process.env.PREFIX}/${fileName}` : fileName;
+      return `${prefix}${fileName}`;
     };
     await fileStorage.deleteDir({ dirPath: '' });
   });
 
   afterAll(async () => {
-    await fileStorage.deleteDir({ dirPath: '' });
+    try {
+      await fileStorage?.deleteDir({ dirPath: '' });
+    } finally {
+      await module?.close();
+    }
   });
 
   it('calling fileExists on a filepath that exists returns true', async () => {
@@ -122,10 +135,9 @@ describe(description, () => {
     const stream = await fileStorage.downloadStream({ filePath: file.filePath });
     //
     assert.ok(stream instanceof Readable);
-    // this makes the assumption that when the stream is readable, all the data is available in one read
-    await once(stream, 'readable');
-    const chunk = stream.read();
-    assert.equal(chunk.toString(), file.content);
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+    assert.equal(Buffer.concat(chunks).toString(), file.content);
   });
 
   it('uploads a file to a nested directory', async () => {
@@ -162,9 +174,8 @@ describe(description, () => {
     const result = await fileStorage.readDir({ dirPath });
     //
     assert.ok(result.length >= 2);
-    console.warn('GC storage readDir is not completely implemented yet. Skipping test.');
-    // const expected = [parts.shift(), filePath];
-    // expect(result.every((item) => expected.includes(item))).toBe(true);
+    // GCS readDir lists files recursively rather than synthesizing folders.
+    assert.ok(result.some((name) => name.endsWith(nestedFilePath)));
   }, 7000);
 
   it('deleteDir deletes a directory', async () => {

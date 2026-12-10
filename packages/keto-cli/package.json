@@ -1,6 +1,6 @@
 {
   "name": "@getlarge/keto-cli",
-  "version": "0.2.13",
+  "version": "0.2.14",
   "type": "commonjs",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -38,8 +38,8 @@
     "@getlarge/keto-cli": "./dist/index.js"
   },
   "dependencies": {
-    "@getlarge/keto-client-wrapper": "0.7.0",
-    "@getlarge/keto-relations-parser": "0.0.13",
+    "@getlarge/keto-client-wrapper": "0.7.1",
+    "@getlarge/keto-relations-parser": "0.0.14",
     "tslib": "^2.7.0",
     "nest-commander": "^3.16.0"
   },

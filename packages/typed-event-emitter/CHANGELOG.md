@@ -1,3 +1,7 @@
+## 0.2.4 (2026-12-10)
+
+This was a version bump only for typed-event-emitter to align it with other projects, there were no code changes.
+
 ## 0.2.3 (2026-12-05)
 
 This was a version bump only for typed-event-emitter to align it with other projects, there were no code changes.

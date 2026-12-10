@@ -1,0 +1,49 @@
+{
+  "name": "@getlarge/keto-relations-parser",
+  "version": "0.0.13",
+  "type": "commonjs",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "@getlarge/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "LICENSE",
+    "!**/*.tsbuildinfo"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/getlarge/nestjs-tools.git",
+    "directory": "packages/keto-relations-parser"
+  },
+  "description": "A parser for Ory Keto relation policies",
+  "keywords": [
+    "nestjs",
+    "ory"
+  ],
+  "license": "MIT",
+  "author": "Edouard Maleix <ed@getlarge.eu>",
+  "homepage": "https://github.com/getlarge/nestjs-tools/tree/main/packages/keto-relations-parser",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "defekt": "^9.3.1",
+    "tslib": "^2.7.0"
+  },
+  "peerDependencies": {
+    "@ory/client": "^1"
+  },
+  "peerDependenciesMeta": {
+    "@ory/client": {
+      "optional": true
+    }
+  }
+}

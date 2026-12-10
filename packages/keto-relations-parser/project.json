@@ -1,0 +1,8 @@
+{
+  "name": "keto-relations-parser",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/keto-relations-parser/src",
+  "projectType": "library",
+  "tags": ["scope:keto"],
+  "targets": {}
+}

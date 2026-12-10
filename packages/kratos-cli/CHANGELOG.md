@@ -1,3 +1,9 @@
+## 0.3.7 (2026-12-10)
+
+### 🧱 Updated Dependencies
+
+- Updated kratos-client-wrapper to 0.3.1
+
 ## 0.3.6 (2025-05-12)
 
 ### 🩹 Fixes

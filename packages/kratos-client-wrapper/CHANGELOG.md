@@ -1,3 +1,9 @@
+## 0.3.1 (2026-12-10)
+
+### 🩹 Fixes
+
+- address CodeQL findings (ReDoS in relation tuple parser, shell commands in tests) ([463836c](https://github.com/getlarge/nestjs-tools/commit/463836c))
+
 ## 0.3.0 (2025-05-05)
 
 ### 🚀 Features

@@ -1,3 +1,13 @@
+## 0.7.1 (2026-12-10)
+
+### 🩹 Fixes
+
+- address CodeQL findings (ReDoS in relation tuple parser, shell commands in tests) ([463836c](https://github.com/getlarge/nestjs-tools/commit/463836c))
+
+### 🧱 Updated Dependencies
+
+- Updated keto-relations-parser to 0.0.14
+
 ## 0.7.0 (2025-05-05)
 
 ### 🚀 Features

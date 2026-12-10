@@ -1,6 +1,6 @@
 {
   "name": "@getlarge/kratos-cli",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "type": "commonjs",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -38,7 +38,7 @@
     "@getlarge/kratos-cli": "./dist/index.js"
   },
   "dependencies": {
-    "@getlarge/kratos-client-wrapper": "0.3.0",
+    "@getlarge/kratos-client-wrapper": "0.3.1",
     "tslib": "^2.7.0",
     "nest-commander": "^3.16.0"
   },

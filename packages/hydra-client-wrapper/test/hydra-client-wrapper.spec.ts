@@ -36,7 +36,7 @@ describe('Hydra client wrapper E2E', () => {
   const exchangeToken = async (clientId: string, clientSecret: string) => {
     try {
       const response = await axios.post(
-        'http://localhost:44440/oauth2/token',
+        `${process.env['HYDRA_PUBLIC_URL'] ?? 'http://localhost:44440'}/oauth2/token`,
         new URLSearchParams({
           grant_type: 'client_credentials',
           scope: 'offline',
@@ -80,11 +80,11 @@ describe('Hydra client wrapper E2E', () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [
         OryOidcModule.forRoot({
-          basePath: 'http://localhost:44440',
+          basePath: process.env['HYDRA_PUBLIC_URL'] ?? 'http://localhost:44440',
         }),
         OryOAuth2Module.forRootAsync({
           useFactory: () => ({
-            basePath: 'http://localhost:44450',
+            basePath: process.env['HYDRA_ADMIN_URL'] ?? 'http://localhost:44450',
             accessToken: '',
           }),
         }),

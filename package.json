@@ -36,8 +36,7 @@
     "test:coverage": "jest --ci --coverage --logHeapUsage --forceExit",
     "scan:deps": "audit-ci --config audit-ci.json",
     "prepare": "husky",
-    "test:storage:emulators": "node tools/storage/run-emulators.cjs",
-    "test:storage:live": "node tools/storage/run-live.cjs"
+    "test:storage:emulators": "node tools/storage/run-emulators.cjs"
   },
   "private": true,
   "devDependencies": {

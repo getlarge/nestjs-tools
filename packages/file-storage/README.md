@@ -251,4 +251,4 @@ More information can be found [here](https://github.com/nodejs/node/issues/39671
 
 ## Integration testing
 
-See [TESTING.md](./TESTING.md) for the pinned local storage emulators, shared provider contract, fork PR CI, and protected real-cloud smoke workflow.
+See [TESTING.md](./TESTING.md) for the pinned local storage emulators, shared provider contract, and CI integration.

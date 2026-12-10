@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NX_NO_CLOUD: true
+  NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
   NX_CLOUD_DISTRIBUTED_EXECUTION: false
   NX_DISTRIBUTED_TASK_EXECUTION: false
   CI: true
@@ -30,6 +30,9 @@ permissions:
 jobs:
   setup-and-test:
     runs-on: ubuntu-latest
+    # Protected main pushes use the environment's read-write Nx Cloud token;
+    # ordinary PRs use the read-only repository token. Forks receive no secrets.
+    environment: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'protected' || '' }}
     timeout-minutes: 15
 
     strategy:
@@ -61,23 +64,24 @@ jobs:
 
       # Ory services for the keto/kratos/hydra client wrapper integration tests
       # (the specs skip their own docker compose setup when CI is set).
+      # Docker chooses free host ports; fixed Ory ports can collide on runners.
       kratos:
         image: ghcr.io/getlarge/nestjs-tools/kratos:latest
         ports:
-          - 44330:4433
-          - 44340:4434
+          - '4433'
+          - '4434'
 
       keto:
         image: ghcr.io/getlarge/nestjs-tools/keto:latest
         ports:
-          - 44660:4466
-          - 44670:4467
+          - '4466'
+          - '4467'
 
       hydra:
         image: ghcr.io/getlarge/nestjs-tools/hydra:latest
         ports:
-          - 44440:4444
-          - 44450:4445
+          - '4444'
+          - '4445'
 
     steps:
       - name: Check out repository code
@@ -112,16 +116,22 @@ jobs:
       - run: npx nx format:check
 
       # This suite is unconditional and bypasses Nx caching/affected selection.
-      - name: Verify storage workflow decisions
-        run: node --test tools/storage/workflows.test.cjs
-
       - name: Start pinned storage emulators
         run: docker compose -f packages/file-storage/compose.yaml up -d --wait --wait-timeout 120
 
       - name: Storage provider integration contract (every PR)
-        run: npm run test:storage:emulators
+        run: |
+          node --test tools/storage/emulator-config.test.cjs
+          npm run test:storage:emulators
 
       - name: Run checks
+        env:
+          KRATOS_PUBLIC_URL: http://127.0.0.1:${{ job.services.kratos.ports['4433'] }}
+          KRATOS_ADMIN_URL: http://127.0.0.1:${{ job.services.kratos.ports['4434'] }}
+          KETO_READ_URL: http://127.0.0.1:${{ job.services.keto.ports['4466'] }}
+          KETO_WRITE_URL: http://127.0.0.1:${{ job.services.keto.ports['4467'] }}
+          HYDRA_PUBLIC_URL: http://127.0.0.1:${{ job.services.hydra.ports['4444'] }}
+          HYDRA_ADMIN_URL: http://127.0.0.1:${{ job.services.hydra.ports['4445'] }}
         run: npx nx affected -t lint,typecheck,test,build --parallel=2
 
       - name: Storage emulator logs

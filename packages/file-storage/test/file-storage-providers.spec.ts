@@ -3,7 +3,6 @@ import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 // Always execute the emulator contract, even if a shell has live credentials.
-// The dedicated live workflow invokes the same contract directly, outside Jest.
 describe('storage provider emulator contract', () => {
   it('passes the shared S3 and GCS contract', async () => {
     const { stdout } = await promisify(execFile)(

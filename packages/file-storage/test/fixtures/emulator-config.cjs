@@ -1,7 +1,6 @@
 // A closed local configuration: never inherit endpoint, bucket or credential
 // choices from a developer's shell, dotenv, profiles, or CI cloud variables.
 const emulatorEnv = {
-  STORAGE_TEST_MODE: 'emulator',
   S3_ENDPOINT: 'http://127.0.0.1:18333',
   STORAGE_EMULATOR_HOST: 'http://127.0.0.1:19000',
   S3_BUCKET: 'nestjs-tools-s3-test',

@@ -71,12 +71,12 @@ describe('Keto client wrapper E2E', () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [
         OryPermissionsModule.forRoot({
-          basePath: 'http://localhost:44660',
+          basePath: process.env['KETO_READ_URL'] ?? 'http://localhost:44660',
           supportBatchPermissionCheck: true,
         }),
         OryRelationshipsModule.forRootAsync({
           useFactory: () => ({
-            basePath: 'http://localhost:44670',
+            basePath: process.env['KETO_WRITE_URL'] ?? 'http://localhost:44670',
             accessToken: '',
           }),
         }),

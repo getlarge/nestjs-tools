@@ -1,6 +1,6 @@
 services:
   keto:
-    image: ghcr.io/getlarge/nestjs-ory-integration/keto:latest
+    image: ghcr.io/getlarge/nestjs-tools/keto:latest
     ports:
       - '44660:4466' # public
       - '44670:4467' # admin

@@ -4,7 +4,7 @@ networks:
 
 services:
   kratos:
-    image: ghcr.io/getlarge/nestjs-ory-integration/kratos:latest
+    image: ghcr.io/getlarge/nestjs-tools/kratos:latest
     ports:
       - '44330:4433' # public
       - '44340:4434' # admin
@@ -31,7 +31,7 @@ services:
     restart: on-failure
 
   hydra:
-    image: ghcr.io/getlarge/nestjs-ory-integration/hydra:latest
+    image: ghcr.io/getlarge/nestjs-tools/hydra:latest
     ports:
       - '44440:4444' # public
       - '44450:4445' # admin

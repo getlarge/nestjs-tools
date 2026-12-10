@@ -16,7 +16,7 @@
     "docker-push": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "docker buildx build ./test --platform linux/amd64,linux/arm64 -t ghcr.io/getlarge/nestjs-ory-integration/kratos --push",
+        "command": "docker buildx build ./test --platform linux/amd64,linux/arm64 -t ghcr.io/getlarge/nestjs-tools/kratos --push",
         "cwd": "packages/kratos-client-wrapper"
       }
     },

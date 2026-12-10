@@ -59,6 +59,14 @@ checks keep the repository's existing Nx Cloud token and protected-main
 configuration. Forks receive no repository secrets; the storage suite needs
 only the local emulators.
 
+Pushes to `main` additionally run the authenticated cloud suites after the
+local checks succeed. This single-version job uses the project Node version,
+the existing `protected` environment, AWS profile role and Google WIF setup,
+and existing test-bucket variables. It enables `RUN_CLOUD_STORAGE_TESTS=true`
+and runs only the cloud suites without cache reuse. Authentication coverage is
+post-merge; PR jobs use emulators and do not authenticate to AWS or GCP. The
+suites create no buckets and clean up only their generated UUID prefixes.
+
 ## Optional authenticated cloud tests
 
 The original S3 and Google cloud suites are skipped unless
@@ -75,8 +83,7 @@ RUN_CLOUD_STORAGE_TESTS=true \
 
 `--collectCoverage=false` avoids applying whole-package coverage thresholds to
 these selected integration suites. `--skip-nx-cache` forces a fresh authenticated
-run. The flag is also included in
-the storage test hash so an ordinary cached run with skipped cloud cases cannot
+run. The flag is also included in the storage test hash so an ordinary cached run with skipped cloud cases cannot
 be reused when the flag changes.
 
 S3 uses the normal AWS credential chain (including profiles); Google uses ADC.

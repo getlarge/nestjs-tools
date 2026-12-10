@@ -141,3 +141,50 @@ jobs:
       - name: Stop storage emulators
         if: always()
         run: docker compose -f packages/file-storage/compose.yaml down -v
+
+  cloud-storage-tests:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: setup-and-test
+    runs-on: ubuntu-latest
+    environment: protected
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      S3_BUCKET: ${{ vars.S3_BUCKET }}
+      S3_REGION: ${{ vars.S3_REGION }}
+      GC_BUCKET: ${{ vars.GC_BUCKET }}
+      GC_PROJECT_ID: ${{ vars.GC_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .tool-versions
+          cache: npm
+
+      - run: npm ci
+
+      - name: Configure AWS credentials
+        uses: mcblair/configure-aws-profile-action@v1.0.0
+        with:
+          role-arn: arn:aws:iam::555175933160:role/Github_Actions_S3
+          profile-name: github-actions
+          region: ${{ env.S3_REGION }}
+
+      - name: Configure Google Cloud credentials
+        uses: google-github-actions/auth@v2
+        with:
+          project_id: ${{ env.GC_PROJECT_ID }}
+          workload_identity_provider: projects/686264090118/locations/global/workloadIdentityPools/github/providers/nestjs-tools
+
+      - name: Run authenticated storage suites
+        env:
+          RUN_CLOUD_STORAGE_TESTS: 'true'
+          AWS_PROFILE: github-actions
+        run: >-
+          npx nx test nestjs-tools-file-storage --skip-nx-cache --runInBand --collectCoverage=false
+          --testPathPatterns='file-storage-(s3|google)\.spec\.ts$'

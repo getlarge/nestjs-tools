@@ -1,0 +1,47 @@
+name: Report storage live smoke
+
+on:
+  workflow_run:
+    workflows: ['Storage live smoke']
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+  statuses: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      # No checkout, artifacts, PR scripts or PR-controlled JavaScript here.
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const eventRun = context.payload.workflow_run;
+            const { data: run } = await github.rest.actions.getWorkflowRun({ owner, repo, run_id: eventRun.id });
+            if (run.run_attempt !== eventRun.run_attempt || run.status !== 'completed') return;
+            if (run.event !== 'workflow_dispatch' || run.head_branch !== 'main' ||
+                run.repository.full_name !== `${owner}/${repo}` || run.path !== '.github/workflows/storage-live-smoke.yml') return;
+            const match = /^storage-live-smoke PR #([1-9]\d*) @ ([a-f0-9]{40})$/.exec(run.display_title);
+            if (!match) throw new Error('Unexpected live smoke run title');
+            const number = Number(match[1]);
+            const sha = match[2];
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+            if (pr.state !== 'open' || pr.base.ref !== 'main' || pr.head.sha !== sha) return;
+            // A slow older run must not overwrite a newer dispatch's result.
+            const { data: recent } = await github.rest.actions.listWorkflowRuns({ owner, repo, workflow_id: run.workflow_id,
+              event: 'workflow_dispatch', branch: 'main', per_page: 100 });
+            if (recent.workflow_runs.some(r => r.display_title === run.display_title && r.id > run.id)) return;
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+              owner, repo, run_id: run.id, filter: 'latest', per_page: 100,
+            });
+            const success = run.conclusion === 'success' &&
+              ['validate', 'smoke'].every(name => jobs.some(j => j.name === name && j.conclusion === 'success'));
+            await github.rest.repos.createCommitStatus({ owner, repo, sha,
+              context: 'storage-live-smoke', state: success ? 'success' : 'failure',
+              description: success ? 'Protected AWS/GCS contract passed for this exact head SHA' : 'Protected storage smoke failed or was cancelled; inspect and dispatch again',
+              target_url: run.html_url,
+            });

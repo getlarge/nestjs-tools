@@ -43,8 +43,8 @@
     "nest-commander": "^3.16.0"
   },
   "peerDependencies": {
-    "@nestjs/config": "^3 || ^4",
-    "@nestjs/common": "^10 || ^11",
+    "@nestjs/config": "^3 || ^4 || ^12",
+    "@nestjs/common": "^10 || ^11 || ^12",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
     "@ory/client": "^1"

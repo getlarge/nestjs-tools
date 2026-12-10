@@ -1,0 +1,130 @@
+name: NestJS compatibility
+
+# Packs the public packages and installs them into fresh consumer projects, one per NestJS
+# major (10, 11, 12) and module system (CommonJS, ESM), then boots a Nest app that uses each
+# package (see tools/nestjs-compat). NestJS 12 is ESM-only, so this also covers loading it from
+# the CommonJS builds of the packages.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'packages/**'
+      - 'tools/nestjs-compat/**'
+      - 'tools/scripts/bundle-base-client-wrapper.mjs'
+      - '.github/workflows/nestjs-compat.yml'
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - ready_for_review
+    paths:
+      - 'packages/**'
+      - 'tools/nestjs-compat/**'
+      - 'tools/scripts/bundle-base-client-wrapper.mjs'
+      - '.github/workflows/nestjs-compat.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NX_NO_CLOUD: true
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .tool-versions
+          check-latest: true
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        run: |
+          npx nx run-many -t build
+          npx nx run-many -t bundle-base-client-wrapper
+
+      - name: Pack public packages
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tarballs"
+          for dir in packages/*/; do
+            if [[ "$(node -p "!!require('./${dir}package.json').private")" == 'true' ]]; then
+              continue
+            fi
+            (cd "$dir" && npm pack --pack-destination "$RUNNER_TEMP/tarballs")
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tarballs
+          path: ${{ runner.temp }}/tarballs
+          retention-days: 1
+
+  consumer:
+    name: nestjs ${{ matrix.nest }} (${{ matrix.module }})
+    needs: pack
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        nest: ['10', '11', '12']
+        module: [cjs, esm]
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4-alpine
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q check_port_connectivity"
+          --health-interval 5s
+          --health-timeout 10s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .tool-versions
+            tools/nestjs-compat
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .tool-versions
+          check-latest: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tarballs
+          path: ${{ runner.temp }}/tarballs
+
+      - name: Install and run the consumer app
+        env:
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: '6379'
+          BROKER_URL: amqp://guest:guest@127.0.0.1:5672
+        run: >-
+          node tools/nestjs-compat/run.mjs
+          --nest ${{ matrix.nest }}
+          --module ${{ matrix.module }}
+          --tarballs "$RUNNER_TEMP/tarballs"
+          --work "$RUNNER_TEMP/consumer"

@@ -248,3 +248,7 @@ If, after upgrading, you get the following error:
 
 You need to update to node v18.6 or higher. This is due to an issue with the node `http` module.
 More information can be found [here](https://github.com/nodejs/node/issues/39671) and [here](https://github.com/aws/aws-sdk-js-v3/issues/2843).
+
+## Integration testing
+
+See [TESTING.md](./TESTING.md) for the pinned local storage emulators, shared provider contract, and CI integration.

@@ -5,30 +5,45 @@ import { once, Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
 import { FileStorageModule, FileStorageService, StorageType } from '../src';
-import { createDummyFile, delay, fileExists, readDir, testMap } from './file-storage-cases';
+import {
+  cloudTestsEnabled,
+  createCloudPrefix,
+  createDummyFile,
+  delay,
+  fileExists,
+  readDir,
+  s3CloudSetup,
+} from './file-storage-cloud-cases';
 
-const { description, storageType, options } = testMap[1];
+const describeCloud = cloudTestsEnabled() ? describe : describe.skip;
 
-describe(description, () => {
+describeCloud('file-storage-S3 live contract', () => {
   let fileStorage: FileStorageService<StorageType.S3>;
+  let module: TestingModule;
 
   beforeAll(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      imports: [FileStorageModule.forRoot(storageType, options)],
+    const setup = s3CloudSetup();
+    const prefix = createCloudPrefix();
+    module = await Test.createTestingModule({
+      imports: [FileStorageModule.forRoot(StorageType.S3, { [StorageType.S3]: { setup } })],
     }).compile();
 
     fileStorage = module.get(FileStorageService);
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     fileStorage['fileStorage'].config!.filePath = (options: { request?: Request; fileName: string }): string => {
       const { fileName } = options;
-      const prefix = process.env.PREFIX ? `${process.env.PREFIX}/` : 'public/';
       return `${prefix}${fileName}`;
     };
     await fileStorage.deleteDir({ dirPath: '' });
   });
 
   afterAll(async () => {
-    await fileStorage.deleteDir({ dirPath: '' });
+    try {
+      await fileStorage?.deleteDir({ dirPath: '' });
+    } finally {
+      fileStorage?.['fileStorage'].config?.s3.destroy();
+      await module?.close();
+    }
   });
 
   it('calling fileExists on a filepath that exists returns true', async () => {
@@ -116,10 +131,9 @@ describe(description, () => {
     const stream = await fileStorage.downloadStream({ filePath: file.filePath });
     //
     expect(stream).toBeInstanceOf(Readable);
-    // this makes the assumption that when the stream is readable, all the data is available in one read
-    await once(stream, 'readable');
-    const chunk = stream.read();
-    expect(chunk.toString()).toBe(file.content);
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+    expect(Buffer.concat(chunks).toString()).toBe(file.content);
   });
 
   it('uploads a file to a nested directory', async () => {

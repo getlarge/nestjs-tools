@@ -79,11 +79,11 @@ describe('Kratos client wrapper E2E', () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [
         OryFrontendModule.forRoot({
-          basePath: 'http://localhost:44330',
+          basePath: process.env['KRATOS_PUBLIC_URL'] ?? 'http://localhost:44330',
         }),
         OryIdentitiesModule.forRootAsync({
           useFactory: () => ({
-            basePath: 'http://localhost:44340',
+            basePath: process.env['KRATOS_ADMIN_URL'] ?? 'http://localhost:44340',
             accessToken: '',
           }),
         }),

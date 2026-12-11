@@ -35,7 +35,8 @@
     "test:inspect": "node --inspect-brk --expose-gc -r tsconfig-paths/register -r ts-node/register ./node_modules/.bin/jest --runInBand --logHeapUsage",
     "test:coverage": "jest --ci --coverage --logHeapUsage --forceExit",
     "scan:deps": "audit-ci --config audit-ci.json",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:storage:emulators": "node tools/storage/run-emulators.cjs"
   },
   "private": true,
   "devDependencies": {

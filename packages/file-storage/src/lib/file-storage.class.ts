@@ -5,6 +5,8 @@ import type { Readable } from 'node:stream';
 import {
   FileStorageBaseArgs,
   FileStorageConfig,
+  FileStorageDeleteMany,
+  FileStorageDeleteManyResult,
   FileStorageDirBaseArgs,
   FileStorageDownloadFile,
   FileStorageDownloadStream,
@@ -57,6 +59,10 @@ export abstract class FileStorage {
   }
 
   deleteFile(args: FileStorageBaseArgs): Promise<boolean> {
+    throw new Error(defaultErrorMessage);
+  }
+
+  deleteMany(args: FileStorageDeleteMany): Promise<FileStorageDeleteManyResult> {
     throw new Error(defaultErrorMessage);
   }
 

@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
 
@@ -28,6 +29,35 @@ export function googleCloudSetup() {
 // Always generate a new namespace; an ambient PREFIX must never widen cleanup.
 export const createCloudPrefix = () => `cloud-contract/${randomUUID()}/`;
 export const delay = (ms = 100) => setTimeout(ms);
+
+/** Real-provider oracle: verify stored objects, not just the delete response. */
+export async function cloudDeleteManyContract(storage: FileStorageService): Promise<void> {
+  const filePaths = Array.from({ length: 101 }, (_, index) => `bulk/${index} space?#%/ü.txt`);
+  const sibling = 'bulk/sibling.txt';
+  const missing = 'bulk/missing.txt';
+  await storage.uploadFile({ filePath: sibling, content: 'preserve me' });
+  // Keep upload and existence checks bounded without adding a dependency.
+  for (let offset = 0; offset < filePaths.length; offset += 8) {
+    await Promise.all(
+      filePaths.slice(offset, offset + 8).map((filePath) => storage.uploadFile({ filePath, content: filePath })),
+    );
+  }
+  assert.deepEqual(await storage.deleteMany({ filePaths: [...filePaths, filePaths[0], missing] }), {
+    deleted: [...filePaths, missing],
+    failed: [],
+  });
+  for (let offset = 0; offset < filePaths.length; offset += 8) {
+    const remaining = await Promise.all(
+      filePaths.slice(offset, offset + 8).map((filePath) => storage.fileExists({ filePath })),
+    );
+    assert.ok(
+      remaining.every((exists) => !exists),
+      'Every requested object must be absent',
+    );
+  }
+  assert.equal((await storage.downloadFile({ filePath: sibling })).toString(), 'preserve me');
+  await storage.deleteFile({ filePath: sibling });
+}
 
 async function retry<T>(fn: () => Promise<T>, condition: (result: T) => boolean): Promise<T> {
   for (let attempt = 0; attempt < 3; attempt++) {

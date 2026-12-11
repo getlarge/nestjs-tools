@@ -14,6 +14,7 @@ import type {
 import type {
   FileStorageDeleteDir,
   FileStorageDeleteFile,
+  FileStorageDeleteMany,
   FileStorageDownloadFile,
   FileStorageDownloadStream,
   FileStorageFileExists,
@@ -101,4 +102,8 @@ export interface FileStorageS3DeleteDir extends FileStorageDeleteDir {
 
 export interface FileStorageS3ReadDir<R = string[]> extends FileStorageReadDir<R, ListObjectsCommandOutput> {
   options?: Omit<ListObjectsCommandInput, 'Bucket' | 'Delimiter'>;
+}
+
+export interface FileStorageS3DeleteMany extends FileStorageDeleteMany {
+  options?: Omit<DeleteObjectsCommandInput, 'Bucket' | 'Delete'>;
 }

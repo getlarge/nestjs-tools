@@ -92,3 +92,7 @@ emulator endpoint overrides. No buckets are created. Every suite generates a
 unique object prefix and confines cleanup to that prefix. The opt-in suites
 exercise authenticated cloud behavior; the default contract remains local and
 never uses ambient cloud credentials. PR CI keeps the default behavior.
+
+Both cloud suites exercise `deleteMany` with 101 uploaded objects (crossing the
+Google batch limit), special-character names, duplicate and missing paths. They
+verify every target is absent and an unrelated sibling's content is preserved.

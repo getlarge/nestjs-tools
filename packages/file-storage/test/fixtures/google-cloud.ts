@@ -8,6 +8,7 @@ import { after as afterAll, before as beforeAll, describe, it as nodeIt } from '
 
 import { FileStorageModule, FileStorageService, StorageType } from '../../src';
 import {
+  cloudDeleteManyContract,
   cloudTestsEnabled,
   createCloudPrefix,
   createDummyFile,
@@ -100,6 +101,10 @@ describe('file-storage-GC live contract', { skip: !cloudTestsEnabled() }, () => 
     const oldFileExists = await fileExists(fileStorage, file.filePath, false);
     assert.equal(oldFileExists, false);
   });
+
+  it('deleteMany removes exactly the requested cloud objects across batches', async () => {
+    await cloudDeleteManyContract(fileStorage);
+  }, 90_000);
 
   it('uploadStream uploads a file', async () => {
     const filePath = randomUUID();

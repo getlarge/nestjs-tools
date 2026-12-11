@@ -102,12 +102,14 @@ export class AmqpClient extends ClientProxy<RmqEvents, string> {
     return this.noAssert || this.noExchangeAssert;
   }
 
-  close(): void {
-    this.channel?.close();
-    this.client?.close();
+  async close(): Promise<void> {
+    const { channel, client } = this;
     this.channel = null;
     this.client = null;
     this.pendingEventListeners = [];
+    // Wait for the channel before closing the connection, so pending publishes settle first.
+    await channel?.close();
+    await client?.close();
   }
 
   connect() {

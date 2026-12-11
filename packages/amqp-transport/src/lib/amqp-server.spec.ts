@@ -73,3 +73,71 @@ describe('AmqpServer.getHandlerByPattern - overlapping wildcards', () => {
     expect(server.getHandlerByPattern('_CLIENTS.abc.status')).toBe(a);
   });
 });
+
+describe('AmqpServer shutdown', () => {
+  type Internals = {
+    channel: { sendToQueue: jest.Mock; close: jest.Mock } | null;
+    server: { close: jest.Mock } | null;
+    logger: { error: jest.Mock };
+  };
+
+  const makeServer = () => {
+    const server = new AmqpServer({ urls: ['amqp://guest:guest@localhost:5672'], queue: 'unused-in-unit-test' });
+    const internals = server as unknown as Internals;
+    internals.logger = { error: jest.fn() } as unknown as Internals['logger'];
+    return { server, internals };
+  };
+
+  it('handles a reply the channel rejects instead of leaving an unhandled rejection', async () => {
+    const { server, internals } = makeServer();
+    internals.channel = {
+      sendToQueue: jest.fn().mockRejectedValue(new Error('Channel closed')),
+      close: jest.fn(),
+    };
+    const unhandled = jest.fn();
+    process.on('unhandledRejection', unhandled);
+    try {
+      server.sendMessage({ response: 42 }, 'reply-queue', 'correlation-id');
+      await new Promise((resolve) => setImmediate(resolve));
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
+
+    expect(internals.channel.sendToQueue).toHaveBeenCalledWith('reply-queue', expect.any(Buffer), {
+      correlationId: 'correlation-id',
+    });
+    expect(unhandled).not.toHaveBeenCalled();
+    expect(internals.logger.error).toHaveBeenCalledWith('Failed to send reply to reply-queue: Channel closed');
+  });
+
+  it('closes the channel before the connection and waits for both', async () => {
+    const { server, internals } = makeServer();
+    const order: string[] = [];
+    let releaseChannel: () => void = () => undefined;
+    internals.channel = {
+      sendToQueue: jest.fn(),
+      close: jest.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            releaseChannel = () => {
+              order.push('channel');
+              resolve();
+            };
+          }),
+      ),
+    };
+    internals.server = { close: jest.fn(async () => void order.push('connection')) };
+
+    let closed = false;
+    const closing = server.close().then(() => {
+      closed = true;
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(internals.server.close).not.toHaveBeenCalled();
+    expect(closed).toBe(false);
+
+    releaseChannel();
+    await closing;
+    expect(order).toEqual(['channel', 'connection']);
+  });
+});

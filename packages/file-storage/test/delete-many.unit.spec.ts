@@ -53,12 +53,13 @@ describe('S3 deleteMany', () => {
 
   it('reports per-key failures and omitted outcomes against original paths', async () => {
     const error = { Key: 'prefix/b', Code: 'AccessDenied', Message: 'Denied' };
-    deleteObjects.mockResolvedValue({ Deleted: [{ Key: 'prefix/a' }], Errors: [error] });
+    const $metadata = { requestId: 'request-id', extendedRequestId: 'extended-id', httpStatusCode: 200 };
+    deleteObjects.mockResolvedValue({ Deleted: [{ Key: 'prefix/a' }], Errors: [error], $metadata });
     const result = await storage.deleteMany({ filePaths: ['a', 'b', 'c'] });
     expect(result.deleted).toEqual(['a']);
     expect(result.failed).toEqual([
-      { filePath: 'b', scope: 'file', error },
-      { filePath: 'c', scope: 'batch', error: expect.any(Error) },
+      { filePath: 'b', scope: 'file', error: { ...error, $metadata } },
+      { filePath: 'c', scope: 'batch', error: expect.objectContaining({ $metadata }) },
     ]);
   });
 

@@ -43,7 +43,11 @@ describe('S3 deleteMany over HTTP', () => {
       notifyStarted();
       if (stall) return;
       const results = keys.map(deleteResult);
-      response.writeHead(200, { 'Content-Type': 'application/xml' });
+      response.writeHead(200, {
+        'Content-Type': 'application/xml',
+        'x-amz-request-id': 'test-request-id',
+        'x-amz-id-2': 'test-extended-id',
+      });
       response.end(`<DeleteResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">${results.join('')}</DeleteResult>`);
     });
     server.listen(0, '127.0.0.1');
@@ -80,7 +84,12 @@ describe('S3 deleteMany over HTTP', () => {
       {
         filePath: 'b',
         scope: 'file',
-        error: { Key: 'public/b', Code: 'AccessDenied', Message: 'Denied' },
+        error: {
+          Key: 'public/b',
+          Code: 'AccessDenied',
+          Message: 'Denied',
+          $metadata: expect.objectContaining({ requestId: 'test-request-id', extendedRequestId: 'test-extended-id' }),
+        },
       },
     ]);
   });

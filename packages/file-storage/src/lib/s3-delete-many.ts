@@ -13,11 +13,15 @@ export function s3DeleteManyResult(
   for (const { filePath, key } of items) {
     const error = errors.get(key);
     if (error) {
-      result.failed.push({ filePath, scope: 'file', error });
+      result.failed.push({ filePath, scope: 'file', error: { ...error, $metadata: response.$metadata } });
     } else if (deleted.has(key)) {
       result.deleted.push(filePath);
     } else {
-      result.failed.push({ filePath, scope: 'batch', error: new Error('S3 delete response omitted this key') });
+      result.failed.push({
+        filePath,
+        scope: 'batch',
+        error: Object.assign(new Error('S3 delete response omitted this key'), { $metadata: response.$metadata }),
+      });
     }
   }
   return result;

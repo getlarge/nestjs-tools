@@ -13,6 +13,8 @@ const { OAuth2Client } = sdkRequire('google-auth-library');
 
 async function run(scenario) {
   const batches = [];
+  const count = scenario === 'chunk' ? 201 : scenario === 'empty' ? 0 : scenario === 'cancel' ? 101 : 4;
+  const filePaths = Array.from({ length: count }, (_, index) => `${index} space?#%/ü`);
   let notifyStarted;
   const started = new Promise((resolve) => {
     notifyStarted = resolve;
@@ -25,11 +27,31 @@ async function run(scenario) {
     assert.equal(request.headers.authorization, 'Bearer fake-token');
     assert.equal(request.headers['x-test-client'], 'forwarded');
     assert.match(request.headers['content-type'], /^multipart\/mixed; boundary=/);
-    const deletes = [...body.matchAll(/DELETE (\S+) HTTP\/1.1/g)].map((match) => match[1]);
+    const boundary = request.headers['content-type'].match(/boundary="([^"]+)"/)[1];
+    const parts = body.split(`--${boundary}`);
+    assert.equal(parts.shift(), '');
+    assert.equal(parts.pop(), '--\r\n');
+    const deletes = parts.map((part) => {
+      assert.ok(part.startsWith('\r\n') && part.endsWith('\r\n'));
+      // Remove the MIME delimiter's CRLF before parsing the complete inner HTTP request.
+      const payload = part.slice(2, -2);
+      const http = payload.slice(payload.indexOf('\r\n\r\n') + 4);
+      const match = /^DELETE (\S+) HTTP\/1.1\r\n\r\n$/.exec(http);
+      assert.ok(match, 'Each MIME part must contain a complete HTTP request');
+      return match[1];
+    });
     assert.ok(deletes.length > 0 && deletes.length <= 100);
     assert.ok(Buffer.byteLength(body) < 10_000_000);
-    assert.ok(deletes.every((path) => path.startsWith('/storage/v1/b/test/o/prefix%2F')));
-    assert.ok(deletes.every((path) => path.endsWith('?userProject=billing&ifGenerationMatch=7')));
+    const offset = batches.flat().length;
+    assert.deepEqual(
+      deletes,
+      filePaths
+        .slice(offset, offset + 100)
+        .map(
+          (path) =>
+            `/storage/v1/b/test/o/${encodeURIComponent(`prefix/${path}`)}?userProject=billing&ifGenerationMatch=7`,
+        ),
+    );
     batches.push(deletes);
     notifyStarted();
     if (scenario === 'cancel') return;
@@ -37,14 +59,14 @@ async function run(scenario) {
       response.writeHead(503, { 'Content-Type': 'application/json' }).end('{"error":{"message":"Unavailable"}}');
       return;
     }
-    const parts = deletes.map((path, index) => {
+    const responseParts = deletes.map((path, index) => {
       const status = scenario === 'mixed' ? [204, 404, 403, 412][index] : 204;
       const error = status >= 400 ? JSON.stringify({ error: { code: status, message: 'Test failure' } }) : '';
       return `--response_boundary\r\nContent-Type: application/http\r\nContent-ID: <response-delete-${index}>\r\n\r\nHTTP/1.1 ${status} Status\r\nContent-Type: application/json\r\n\r\n${error}\r\n`;
     });
     // IDs, rather than response ordering, must determine which input failed.
     response.writeHead(200, { 'Content-Type': 'multipart/mixed; boundary="response_boundary"' });
-    response.end(`${parts.reverse().join('')}--response_boundary--\r\n`);
+    response.end(`${responseParts.reverse().join('')}--response_boundary--\r\n`);
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -75,8 +97,6 @@ async function run(scenario) {
     server.closeAllConnections();
   }, 5000);
   try {
-    const count = scenario === 'chunk' ? 201 : scenario === 'empty' ? 0 : scenario === 'cancel' ? 101 : 4;
-    const filePaths = Array.from({ length: count }, (_, index) => `${index} space?#%/ü`);
     const work = storage.deleteMany({
       filePaths,
       signal: controller.signal,

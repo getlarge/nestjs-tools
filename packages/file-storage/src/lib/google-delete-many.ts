@@ -33,7 +33,8 @@ export async function googleDeleteBatch(
     const path = `/storage/v1/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(key)}${query}`;
     return `--${boundary}\r\nContent-Type: application/http\r\nContent-ID: <delete-${index}>\r\n\r\nDELETE ${path} HTTP/1.1\r\n\r\n`;
   });
-  const body = `${parts.join('')}--${boundary}--\r\n`;
+  // The CRLF introducing a MIME boundary belongs to the boundary, not the enclosed HTTP request.
+  const body = `${parts.join('\r\n')}\r\n--${boundary}--\r\n`;
   if (Buffer.byteLength(body) >= 10_000_000) {
     throw new RangeError('Google delete batch payload must be smaller than 10 MB');
   }

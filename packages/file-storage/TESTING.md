@@ -67,6 +67,22 @@ and runs only the cloud suites without cache reuse. Authentication coverage is
 post-merge; PR jobs use emulators and do not authenticate to AWS or GCP. The
 suites create no buckets and clean up only their generated UUID prefixes.
 
+Maintainers can also run the cloud suites on demand for an open PR from this
+repository, using **Actions → NestJS Tools CI → Run workflow** on `main` and
+entering the PR number, or:
+
+```sh
+gh workflow run node.yml --repo getlarge/nestjs-tools --ref main -f pull_request=231
+```
+
+The manual run executes only the existing cloud job. It resolves the PR's
+current head to an exact commit SHA, records that SHA in the job summary, and
+checks out that commit while keeping the workflow and `protected` environment
+on `main`. Dispatch only PR code you trust with the test-bucket credentials;
+fork and closed PRs are rejected. This run does not replace the required PR
+checks. Manual runs have their own concurrency group and do not cancel main CI.
+The dispatch change must first land on `main` before this command is available.
+
 ## Optional authenticated cloud tests
 
 The original S3 and Google cloud suites are skipped unless

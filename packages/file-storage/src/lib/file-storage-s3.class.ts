@@ -8,12 +8,14 @@ import type { Options as UploadOptions } from '@aws-sdk/lib-storage';
 import { PassThrough, Readable, Writable } from 'node:stream';
 
 import { abortable, cancellableStream, uploadCompletion } from './cancellation';
+import { deleteManyInBatches } from './delete-many';
 import type { FileStorage } from './file-storage.class';
-import type { FileStorageConfig, FileStorageConfigFactory } from './file-storage.types';
+import type { FileStorageConfig, FileStorageConfigFactory, FileStorageDeleteManyResult } from './file-storage.types';
 import type {
   FileStorageS3Config,
   FileStorageS3DeleteDir,
   FileStorageS3DeleteFile,
+  FileStorageS3DeleteMany,
   FileStorageS3DownloadFile,
   FileStorageS3DownloadStream,
   FileStorageS3FileExists,
@@ -26,6 +28,7 @@ import type {
   FileStorageS3UploadStream,
 } from './file-storage-s3.types';
 import { loadPackage } from './helpers';
+import { s3DeleteManyResult } from './s3-delete-many';
 import { FileStorageWritable, MethodTypes, Request } from './types';
 
 function config(setup: FileStorageS3Setup) {
@@ -289,6 +292,26 @@ export class FileStorageS3 implements FileStorage {
     const { s3, bucket: Bucket } = this.config;
     await abortable(args.signal, () => s3.deleteObject({ ...options, Bucket, Key }, { abortSignal: args.signal }));
     return true;
+  }
+
+  deleteMany(args: FileStorageS3DeleteMany): Promise<FileStorageDeleteManyResult> {
+    const { s3, bucket: Bucket } = this.config;
+    return deleteManyInBatches(
+      args,
+      1000,
+      (path) => this.transformFilePath(path, MethodTypes.DELETE, args.request, args.options),
+      async (items) => {
+        const response = await s3.deleteObjects(
+          {
+            ...args.options,
+            Bucket,
+            Delete: { Objects: [...new Set(items.map(({ key }) => key))].map((Key) => ({ Key })), Quiet: false },
+          },
+          { abortSignal: args.signal },
+        );
+        return s3DeleteManyResult(items, response);
+      },
+    );
   }
 
   async getFileMeta(args: FileStorageS3GetFileMeta): Promise<FileStorageS3GetFileMetaOutput> {

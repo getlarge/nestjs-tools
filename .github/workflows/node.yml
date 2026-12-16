@@ -92,13 +92,13 @@ jobs:
 
     steps:
       - name: Check out repository code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version == '22.x' && '22.x' || '' }}
           node-version-file: ${{ matrix.node-version == '24.x' && '.tool-versions' || '' }}
@@ -108,7 +108,7 @@ jobs:
 
       - name: Derive appropriate SHAs for base and head for `nx affected` commands
         id: set-sha
-        uses: nrwl/nx-set-shas@v4
+        uses: nrwl/nx-set-shas@v5
 
       - name: Install dependencies
         run: npm ci
@@ -185,12 +185,12 @@ jobs:
           printf 'sha=%s\n' "$head_sha" >> "$GITHUB_OUTPUT"
           printf 'Testing PR #%s at `%s`\n' "$PR_NUMBER" "$head_sha" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ steps.pr.outputs.sha || github.sha }}
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .tool-versions
           cache: npm
@@ -198,14 +198,14 @@ jobs:
       - run: npm ci
 
       - name: Configure AWS credentials
-        uses: mcblair/configure-aws-profile-action@v1.0.0
+        uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-arn: arn:aws:iam::555175933160:role/Github_Actions_S3
-          profile-name: github-actions
-          region: ${{ env.S3_REGION }}
+          role-to-assume: arn:aws:iam::555175933160:role/Github_Actions_S3
+          aws-profile: github-actions
+          aws-region: ${{ env.S3_REGION }}
 
       - name: Configure Google Cloud credentials
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@v3
         with:
           project_id: ${{ env.GC_PROJECT_ID }}
           workload_identity_provider: projects/686264090118/locations/global/workloadIdentityPools/github/providers/nestjs-tools

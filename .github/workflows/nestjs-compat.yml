@@ -33,16 +33,14 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  NX_NO_CLOUD: true
-
 jobs:
   pack:
     runs-on: ubuntu-latest
+    environment: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'protected' || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .tool-versions
           check-latest: true
@@ -51,6 +49,10 @@ jobs:
       - run: npm ci
 
       - name: Build
+        env:
+          NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
+          NX_CLOUD_DISTRIBUTED_EXECUTION: false
+          NX_DISTRIBUTED_TASK_EXECUTION: false
         run: |
           npx nx run-many -t build
           npx nx run-many -t bundle-base-client-wrapper
@@ -66,7 +68,7 @@ jobs:
             (cd "$dir" && npm pack --pack-destination "$RUNNER_TEMP/tarballs")
           done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: tarballs
           path: ${{ runner.temp }}/tarballs
@@ -101,18 +103,18 @@ jobs:
           --health-timeout 10s
           --health-retries 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: |
             .tool-versions
             tools/nestjs-compat
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .tool-versions
           check-latest: true
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: tarballs
           path: ${{ runner.temp }}/tarballs

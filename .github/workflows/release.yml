@@ -8,6 +8,16 @@ on:
         required: false
         type: boolean
         default: true
+      specifier:
+        description: Version bump for every released package. "conventional-commits" derives it from the commit history.
+        required: false
+        type: choice
+        default: conventional-commits
+        options:
+          - conventional-commits
+          - patch
+          - minor
+          - major
       first_release:
         description: Bootstrap projects that do not yet have a release tag.
         required: false
@@ -46,7 +56,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          successful_runs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/node.yml/runs?head_sha=${GITHUB_SHA}&status=success&per_page=1" --jq '.total_count')"
+          # GitHub's status query can omit completed runs. Inspect the returned
+          # runs directly and retain the exact-commit, successful-CI requirement.
+          successful_runs="$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/actions/workflows/node.yml/runs?head_sha=${GITHUB_SHA}&per_page=100" \
+            | jq --slurp --arg sha "$GITHUB_SHA" \
+              '[.[].workflow_runs[] | select(.head_sha == $sha and .status == "completed" and .conclusion == "success")] | length')"
           if [[ "$successful_runs" == '0' ]]; then
             echo "The main commit ${GITHUB_SHA} has no successful NestJS Tools CI run."
             exit 1
@@ -64,19 +79,24 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .tool-versions
+          # Latest patch of that major, not the runner's cached one, to avoid engine warnings.
+          check-latest: true
           registry-url: https://registry.npmjs.org
-          package-manager-cache: false
 
       - run: npm ci
 
       - name: Preview Nx Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SPECIFIER: ${{ inputs.specifier }}
         run: |
           set -euo pipefail
 
           release_args=(--skip-publish --verbose)
+          if [[ "$SPECIFIER" != 'conventional-commits' ]]; then
+            release_args=("$SPECIFIER" "${release_args[@]}")
+          fi
           if [[ '${{ inputs.first_release }}' == 'true' ]]; then
             release_args+=(--first-release)
           fi
@@ -99,9 +119,10 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .tool-versions
+          # Latest patch of that major, not the runner's cached one, to avoid engine warnings.
+          check-latest: true
           registry-url: https://registry.npmjs.org
-          package-manager-cache: false
 
       - run: npm ci
 
@@ -113,12 +134,16 @@ jobs:
       - name: Run Nx Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SPECIFIER: ${{ inputs.specifier }}
           NPM_CONFIG_ACCESS: public
           NPM_CONFIG_PROVENANCE: 'true'
         run: |
           set -euo pipefail
 
           release_args=(--skip-publish --verbose)
+          if [[ "$SPECIFIER" != 'conventional-commits' ]]; then
+            release_args=("$SPECIFIER" "${release_args[@]}")
+          fi
           publish_args=(--verbose)
           if [[ '${{ inputs.first_release }}' == 'true' ]]; then
             release_args+=(--first-release)

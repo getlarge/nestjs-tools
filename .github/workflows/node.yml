@@ -2,9 +2,6 @@ name: NestJS Tools CI
 
 on:
   push:
-    paths-ignore:
-      - 'README.md'
-      - '**/package-lock.json'
     branches:
       - main
   pull_request:
@@ -13,13 +10,16 @@ on:
       - reopened
       - synchronize
       - ready_for_review
-    paths-ignore:
-      - 'README.md'
-      - '**/package-lock.json'
     # No base-branch filter: stacked PRs (base != main) need the required check too.
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Open same-repository PR number to test against cloud storage
+        required: true
+        type: number
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && format('cloud-pr-{0}', inputs.pull_request) || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -27,28 +27,25 @@ env:
   NX_CLOUD_DISTRIBUTED_EXECUTION: false
   NX_DISTRIBUTED_TASK_EXECUTION: false
   CI: true
-  S3_BUCKET: ${{ vars.S3_BUCKET }}
-  S3_REGION: ${{ vars.S3_REGION }}
-  GC_BUCKET: ${{ vars.GC_BUCKET }}
-  GC_PROJECT_ID: ${{ vars.GC_PROJECT_ID }}
 
 permissions:
   contents: read
-  pull-requests: write
-  id-token: write
+  pull-requests: read
   actions: read
 
 jobs:
   setup-and-test:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # Read-write NX_CLOUD_ACCESS_TOKEN lives in the `protected` environment (protected branches only);
-    # other runs fall back to the read-only repository secret. See https://nx.dev/docs/kb/access-tokens
+    # Protected main pushes use the environment's read-write Nx Cloud token;
+    # ordinary PRs use the read-only repository token. Forks receive no secrets.
     environment: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'protected' || '' }}
-    if: ${{ github.event_name == 'push' || !github.event.pull_request.draft }}
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     strategy:
       matrix:
+        # 22.x: lowest version allowed by `engines`. 24.x: the project version from .tool-versions.
+        # Keep these labels: `setup-and-test (22.x)` and `setup-and-test (24.x)` are required checks on main.
         node-version: [22.x, 24.x]
 
     services:
@@ -72,30 +69,41 @@ jobs:
         ports:
           - 6379:6379
 
+      # Ory services for the keto/kratos/hydra client wrapper integration tests
+      # (the specs skip their own docker compose setup when CI is set).
+      # Docker chooses free host ports; fixed Ory ports can collide on runners.
+      kratos:
+        image: ghcr.io/getlarge/nestjs-tools/kratos:latest
+        ports:
+          - '4433'
+          - '4434'
+
+      keto:
+        image: ghcr.io/getlarge/nestjs-tools/keto:latest
+        ports:
+          - '4466'
+          - '4467'
+
+      hydra:
+        image: ghcr.io/getlarge/nestjs-tools/hydra:latest
+        ports:
+          - '4444'
+          - '4445'
+
     steps:
       - name: Check out repository code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ github.head_ref }}
-
-      - name: configure AWS credentials
-        uses: mcblair/configure-aws-profile-action@v1.0.0
-        with:
-          role-arn: arn:aws:iam::555175933160:role/Github_Actions_S3
-          profile-name: github-actions
-          region: ${{ env.S3_REGION }}
-
-      - name: configure Google Cloud credentials
-        uses: 'google-github-actions/auth@v2'
-        with:
-          project_id: ${{ env.GC_PROJECT_ID }}
-          workload_identity_provider: 'projects/686264090118/locations/global/workloadIdentityPools/github/providers/nestjs-tools'
+          persist-credentials: false
 
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: ${{ matrix.node-version == '22.x' && '22.x' || '' }}
+          node-version-file: ${{ matrix.node-version == '24.x' && '.tool-versions' || '' }}
+          # Latest patch of that major, not the runner's cached one, to avoid engine warnings.
+          check-latest: true
           cache: 'npm'
 
       - name: Derive appropriate SHAs for base and head for `nx affected` commands
@@ -104,13 +112,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      - uses: 8BitJonny/gh-get-current-pr@3.0.0
-        id: current-pr
-
-      - if: steps.current-pr.outputs.number != 'null' && github.ref_name != 'main'
-        # This line is needed for nx affected to work when CI is running on a PR
-        run: git branch --track main origin/main
 
       # Boot package has issues with @asyncapi monorepo
       # - name: Scan dependencies with Audit CI
@@ -121,15 +122,98 @@ jobs:
 
       - run: npx nx format:check
 
+      # This suite is unconditional and bypasses Nx caching/affected selection.
+      - name: Start pinned storage emulators
+        run: docker compose -f packages/file-storage/compose.yaml up -d --wait --wait-timeout 120
+
+      - name: Storage provider integration contract (every PR)
+        run: |
+          node --test tools/storage/emulator-config.test.cjs
+          npm run test:storage:emulators
+
       - name: Run checks
         env:
-          CI: true
-          # S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
-          # S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
-          AWS_PROFILE: github-actions
-          S3_BUCKET: ${{ env.S3_BUCKET }}
-          S3_REGION: ${{ env.S3_REGION }}
-          GC_BUCKET: ${{ env.GC_BUCKET }}
-          GC_PROJECT_ID: ${{ env.GC_PROJECT_ID }}
-          PREFIX: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.node-version }}
+          KRATOS_PUBLIC_URL: http://127.0.0.1:${{ job.services.kratos.ports['4433'] }}
+          KRATOS_ADMIN_URL: http://127.0.0.1:${{ job.services.kratos.ports['4434'] }}
+          KETO_READ_URL: http://127.0.0.1:${{ job.services.keto.ports['4466'] }}
+          KETO_WRITE_URL: http://127.0.0.1:${{ job.services.keto.ports['4467'] }}
+          HYDRA_PUBLIC_URL: http://127.0.0.1:${{ job.services.hydra.ports['4444'] }}
+          HYDRA_ADMIN_URL: http://127.0.0.1:${{ job.services.hydra.ports['4445'] }}
         run: npx nx affected -t lint,typecheck,test,build --parallel=2
+
+      - name: Storage emulator logs
+        if: failure()
+        run: docker compose -f packages/file-storage/compose.yaml logs --no-color
+
+      - name: Stop storage emulators
+        if: always()
+        run: docker compose -f packages/file-storage/compose.yaml down -v
+
+  cloud-storage-tests:
+    # Manual runs use main's workflow/environment, checking out only the selected PR's code.
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+          ((github.event_name == 'push' && needs.setup-and-test.result == 'success') ||
+           github.event_name == 'workflow_dispatch') }}
+    needs: setup-and-test
+    runs-on: ubuntu-latest
+    environment: protected
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    env:
+      S3_BUCKET: ${{ vars.S3_BUCKET }}
+      S3_REGION: ${{ vars.S3_REGION }}
+      GC_BUCKET: ${{ vars.GC_BUCKET }}
+      GC_PROJECT_ID: ${{ vars.GC_PROJECT_ID }}
+    steps:
+      - name: Resolve requested PR
+        if: github.event_name == 'workflow_dispatch'
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pull_request }}
+        run: |
+          case "$PR_NUMBER" in
+            ''|*[!0-9]*|0*) echo 'PR number must be a positive integer' >&2; exit 1 ;;
+          esac
+          head_sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq -er --arg repo "$GITHUB_REPOSITORY" '
+            select(.state == "open" and .head.repo.full_name == $repo) |
+            .head.sha | select(test("^[0-9a-f]{40}$"))')
+          printf 'sha=%s\n' "$head_sha" >> "$GITHUB_OUTPUT"
+          printf 'Testing PR #%s at `%s`\n' "$PR_NUMBER" "$head_sha" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr.outputs.sha || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .tool-versions
+          cache: npm
+
+      - run: npm ci
+
+      - name: Configure AWS credentials
+        uses: mcblair/configure-aws-profile-action@v1.0.0
+        with:
+          role-arn: arn:aws:iam::555175933160:role/Github_Actions_S3
+          profile-name: github-actions
+          region: ${{ env.S3_REGION }}
+
+      - name: Configure Google Cloud credentials
+        uses: google-github-actions/auth@v2
+        with:
+          project_id: ${{ env.GC_PROJECT_ID }}
+          workload_identity_provider: projects/686264090118/locations/global/workloadIdentityPools/github/providers/nestjs-tools
+
+      - name: Run authenticated storage suites
+        env:
+          RUN_CLOUD_STORAGE_TESTS: 'true'
+          AWS_PROFILE: github-actions
+        run: >-
+          npx nx test nestjs-tools-file-storage --skip-nx-cache --runInBand --collectCoverage=false
+          --testPathPatterns='file-storage-(s3|google)\.spec\.ts$'

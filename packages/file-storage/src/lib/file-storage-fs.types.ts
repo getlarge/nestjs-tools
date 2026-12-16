@@ -11,6 +11,7 @@ import type {
 import type {
   FileStorageBaseArgs,
   FileStorageDeleteDir,
+  FileStorageDeleteMany,
   FileStorageDownloadFile,
   FileStorageDownloadStream,
   FileStorageFileExists,
@@ -85,3 +86,5 @@ export type ReadDirOutput = string[] | Buffer[] | Dirent[];
 export interface FileStorageLocalReadDir<R = string[], T = ReadDirOutput> extends FileStorageReadDir<R, T> {
   options?: { encoding: BufferEncoding; withFileTypes?: boolean; recursive?: boolean } | BufferEncoding;
 }
+
+export type FileStorageLocalDeleteMany = Omit<FileStorageDeleteMany, 'options'>;

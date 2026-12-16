@@ -8,14 +8,32 @@ import {
   Stats,
   unlink,
 } from 'node:fs';
-import { access, mkdir, readdir, readFile, rename, rm, stat as statPromise, writeFile } from 'node:fs/promises';
+import {
+  access,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat as statPromise,
+  unlink as unlinkPromise,
+  writeFile,
+} from 'node:fs/promises';
 import { dirname, normalize, resolve as resolvePath, sep } from 'node:path';
-import { finished, Readable } from 'node:stream';
+import { Readable } from 'node:stream';
 
+import { abortable, cancellableStream, uploadCompletion } from './cancellation';
+import { deleteManyInBatches } from './delete-many';
 import type { FileStorage } from './file-storage.class';
-import type { FileStorageBaseArgs, FileStorageConfig, FileStorageConfigFactory } from './file-storage.types';
+import type {
+  FileStorageBaseArgs,
+  FileStorageConfig,
+  FileStorageConfigFactory,
+  FileStorageDeleteManyResult,
+} from './file-storage.types';
 import type {
   FileStorageLocalDeleteDir,
+  FileStorageLocalDeleteMany,
   FileStorageLocalDownloadFile,
   FileStorageLocalDownloadStream,
   FileStorageLocalFileExists,
@@ -80,65 +98,129 @@ export class FileStorageLocal implements FileStorage {
   }
 
   async fileExists(args: FileStorageLocalFileExists): Promise<boolean> {
+    args.signal?.throwIfAborted();
     const { filePath, options = {}, request } = args;
-    const fileName = await this.transformFilePath(filePath, MethodTypes.READ, request, options);
-    return new Promise<boolean>((resolve) => stat(fileName, (err) => (err ? resolve(false) : resolve(true))));
+    const fileName = await abortable(args.signal, () =>
+      this.transformFilePath(filePath, MethodTypes.READ, request, options),
+    );
+    return abortable(
+      args.signal,
+      () => new Promise<boolean>((resolve) => stat(fileName, (err) => (err ? resolve(false) : resolve(true)))),
+    );
   }
 
   async moveFile(args: FileStorageBaseArgs & { newFilePath: string }): Promise<void> {
+    args.signal?.throwIfAborted();
     const { filePath, newFilePath, request } = args;
-    const oldFileName = await this.transformFilePath(filePath, MethodTypes.READ, request);
-    const newFileName = await this.transformFilePath(newFilePath, MethodTypes.WRITE, request);
-    await rename(oldFileName, newFileName);
+    const oldFileName = await abortable(args.signal, () => this.transformFilePath(filePath, MethodTypes.READ, request));
+    const newFileName = await abortable(args.signal, () =>
+      this.transformFilePath(newFilePath, MethodTypes.WRITE, request),
+    );
+    await abortable(args.signal, () => rename(oldFileName, newFileName));
   }
 
   async uploadFile(args: FileStorageLocalUploadFile): Promise<void> {
+    args.signal?.throwIfAborted();
     const { filePath, content, options, request } = args;
-    const fileName = await this.transformFilePath(filePath, MethodTypes.WRITE, request, options);
-    return writeFile(fileName, content, options);
+    const fileName = await abortable(args.signal, () =>
+      this.transformFilePath(filePath, MethodTypes.WRITE, request, options),
+    );
+    return abortable(args.signal, () =>
+      writeFile(fileName, content, {
+        ...(typeof options === 'string' ? { encoding: options } : options),
+        ...(args.signal ? { signal: args.signal } : {}),
+      }),
+    );
   }
 
   async uploadStream(args: FileStorageLocalUploadStream): Promise<FileStorageWritable> {
+    args.signal?.throwIfAborted();
     const { filePath, options, request } = args;
-    const fileName = await this.transformFilePath(filePath, MethodTypes.WRITE, request, options);
+    const fileName = await abortable(args.signal, () =>
+      this.transformFilePath(filePath, MethodTypes.WRITE, request, options),
+    );
     const writeStream = createWriteStream(fileName, options);
-    finished(writeStream, (err) => writeStream.emit('done', err));
-    return writeStream;
+    return uploadCompletion(writeStream, args.signal);
   }
 
   downloadFile(args: {
     filePath: string;
     options: { encoding?: null; flag?: string };
     request?: Request;
+    signal?: AbortSignal;
   }): Promise<Buffer>;
   downloadFile(args: {
     filePath: string;
     options: { encoding: BufferEncoding; flag?: string } | BufferEncoding;
     request?: Request;
+    signal?: AbortSignal;
   }): Promise<string>;
   downloadFile(args: {
     filePath: string;
     options: (ObjectEncodingOptions & { flag?: string }) | BufferEncoding | undefined | null;
     request?: Request;
+    signal?: AbortSignal;
   }): Promise<string | Buffer>;
-  downloadFile(args: { filePath: string; request?: Request }): Promise<Buffer>;
+  downloadFile(args: FileStorageBaseArgs): Promise<Buffer>;
   async downloadFile(args: FileStorageLocalDownloadFile): Promise<string | Buffer> {
+    args.signal?.throwIfAborted();
     const { filePath, options, request } = args;
-    const fileName = await this.transformFilePath(filePath, MethodTypes.READ, request, options);
-    return readFile(fileName, options);
+    const fileName = await abortable(args.signal, () =>
+      this.transformFilePath(filePath, MethodTypes.READ, request, options),
+    );
+    return abortable(args.signal, () =>
+      readFile(fileName, {
+        ...(typeof options === 'string' ? { encoding: options } : options),
+        ...(args.signal ? { signal: args.signal } : {}),
+      }),
+    );
   }
 
   async downloadStream(args: FileStorageLocalDownloadStream): Promise<Readable> {
+    args.signal?.throwIfAborted();
     const { filePath, options, request } = args;
-    const fileName = await this.transformFilePath(filePath, MethodTypes.READ, request, options);
-    return createReadStream(fileName, options);
+    const fileName = await abortable(args.signal, () =>
+      this.transformFilePath(filePath, MethodTypes.READ, request, options),
+    );
+    return cancellableStream(createReadStream(fileName, options), args.signal);
   }
 
   async deleteFile(args: FileStorageBaseArgs): Promise<boolean> {
+    args.signal?.throwIfAborted();
     const { filePath, request } = args;
-    const fileName = await this.transformFilePath(filePath, MethodTypes.DELETE, request);
-    return new Promise((resolve, reject) =>
-      unlink(fileName, (err) => (err && err.code !== 'ENOENT' ? reject(err) : resolve(true))),
+    const fileName = await abortable(args.signal, () => this.transformFilePath(filePath, MethodTypes.DELETE, request));
+    return abortable(
+      args.signal,
+      () =>
+        new Promise<boolean>((resolve, reject) =>
+          unlink(fileName, (err) => (err && err.code !== 'ENOENT' ? reject(err) : resolve(true))),
+        ),
+    );
+  }
+
+  deleteMany(args: FileStorageLocalDeleteMany): Promise<FileStorageDeleteManyResult> {
+    return deleteManyInBatches(
+      args,
+      16,
+      (path) => this.transformFilePath(path, MethodTypes.DELETE, args.request),
+      async (items) => {
+        const outcomes = await Promise.all(
+          items.map(async ({ filePath, key }) => {
+            try {
+              await abortable(args.signal, () => unlinkPromise(key));
+              return { deleted: [filePath], failed: [] };
+            } catch (error) {
+              args.signal?.throwIfAborted();
+              if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { deleted: [filePath], failed: [] };
+              return { deleted: [], failed: [{ filePath, scope: 'file' as const, error }] };
+            }
+          }),
+        );
+        return {
+          deleted: outcomes.flatMap((outcome) => outcome.deleted),
+          failed: outcomes.flatMap((outcome) => outcome.failed),
+        };
+      },
     );
   }
 
@@ -153,18 +235,21 @@ export class FileStorageLocal implements FileStorage {
     },
   ): Promise<BigIntStats>;
   async getFileMeta(args: FileStorageLocalGetFileMeta): Promise<Stats | BigIntStats> {
+    args.signal?.throwIfAborted();
     const { filePath, options, request } = args;
-    const fileName = await this.transformFilePath(filePath, MethodTypes.READ, request);
-    return statPromise(fileName, options);
+    const fileName = await abortable(args.signal, () => this.transformFilePath(filePath, MethodTypes.READ, request));
+    return abortable(args.signal, () => statPromise(fileName, options));
   }
 
   async deleteDir(args: FileStorageLocalDeleteDir): Promise<void> {
+    args.signal?.throwIfAborted();
     const { options = { recursive: true, force: true }, dirPath, request } = args;
-    const dirName = await this.transformFilePath(dirPath, MethodTypes.DELETE, request);
-    return rm(dirName, options);
+    const dirName = await abortable(args.signal, () => this.transformFilePath(dirPath, MethodTypes.DELETE, request));
+    return abortable(args.signal, () => rm(dirName, options));
   }
 
   async readDir<R = string[]>(args: FileStorageLocalReadDir<R>): Promise<R> {
+    args.signal?.throwIfAborted();
     const defaultSerializer = (v: ReadDirOutput) =>
       v.map((val) => {
         if (val instanceof Buffer) {
@@ -176,10 +261,13 @@ export class FileStorageLocal implements FileStorage {
       });
     const { dirPath, request, serializer = defaultSerializer, options = {} } = args;
     try {
-      const transformedDirPath = await this.transformFilePath(dirPath, MethodTypes.READ, request);
-      const result = await readdir(transformedDirPath, options);
+      const transformedDirPath = await abortable(args.signal, () =>
+        this.transformFilePath(dirPath, MethodTypes.READ, request),
+      );
+      const result = await abortable(args.signal, () => readdir(transformedDirPath, options));
       return serializer(result) as R;
     } catch (err) {
+      args.signal?.throwIfAborted();
       if (err && typeof err === 'object' && 'code' in err && err['code'] === 'ENOENT') {
         // ? return undefined or null?
         return [] as R;

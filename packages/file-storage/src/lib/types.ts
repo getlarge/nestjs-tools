@@ -1,5 +1,5 @@
 import type { InjectionToken, ModuleMetadata } from '@nestjs/common';
-import type { Stream } from 'node:stream';
+import type { Writable } from 'node:stream';
 
 import type { FileStorage } from './file-storage.class';
 import type { FileStorageConfigFactory } from './file-storage.types';
@@ -61,4 +61,8 @@ interface WritableWithDoneEvent {
   removeListener(event: 'done', listener: () => void): this;
 }
 
-export type FileStorageWritable = NodeJS.WritableStream & Stream & WritableWithDoneEvent;
+export type FileStorageWritable = Writable &
+  WritableWithDoneEvent & {
+    /** Settles when the backend finishes the upload, not just when input is written. */
+    readonly completion: Promise<void>;
+  };

@@ -1,0 +1,8 @@
+{
+  "name": "kratos-cli",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/kratos-cli/src",
+  "projectType": "library",
+  "tags": ["scope:kratos"],
+  "targets": {}
+}

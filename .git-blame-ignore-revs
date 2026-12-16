@@ -1,0 +1,5 @@
+# Formatting-only commits, skipped by `git blame` (GitHub does this automatically;
+# locally run: git config blame.ignoreRevsFile .git-blame-ignore-revs).
+
+# style: format nestjs-ory-integration packages with the workspace prettier config
+85a20ba45b7f4311b401459a727c3ea4e0e925d4

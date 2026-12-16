@@ -8,11 +8,13 @@ import type {
   ListObjectsCommandOutput,
   PutObjectCommandInput,
   S3,
+  S3ClientConfig,
 } from '@aws-sdk/client-s3';
 
 import type {
   FileStorageDeleteDir,
   FileStorageDeleteFile,
+  FileStorageDeleteMany,
   FileStorageDownloadFile,
   FileStorageDownloadStream,
   FileStorageFileExists,
@@ -38,6 +40,8 @@ import type {
  */
 export type FileStorageS3Setup = {
   bucket: string;
+  /** Additional client settings; explicit setup fields take precedence. */
+  clientOptions?: S3ClientConfig;
   maxPayloadSize: number;
   region?: string;
   endpoint?: string;
@@ -98,4 +102,8 @@ export interface FileStorageS3DeleteDir extends FileStorageDeleteDir {
 
 export interface FileStorageS3ReadDir<R = string[]> extends FileStorageReadDir<R, ListObjectsCommandOutput> {
   options?: Omit<ListObjectsCommandInput, 'Bucket' | 'Delimiter'>;
+}
+
+export interface FileStorageS3DeleteMany extends FileStorageDeleteMany {
+  options?: Omit<DeleteObjectsCommandInput, 'Bucket' | 'Delete'>;
 }

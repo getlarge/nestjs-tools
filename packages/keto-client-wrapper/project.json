@@ -1,0 +1,27 @@
+{
+  "name": "keto-client-wrapper",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/keto-client-wrapper/src",
+  "projectType": "library",
+  "tags": ["scope:keto"],
+  "targets": {
+    "bundle-base-client-wrapper": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "cache": false,
+      "options": {
+        "command": "node tools/scripts/bundle-base-client-wrapper.mjs {projectRoot}"
+      }
+    },
+    "docker-push": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "docker buildx build ./test --platform linux/amd64,linux/arm64 -t ghcr.io/getlarge/nestjs-tools/keto --push",
+        "cwd": "packages/keto-client-wrapper"
+      }
+    },
+    "nx-release-publish": {
+      "dependsOn": ["lint", "build", "bundle-base-client-wrapper"]
+    }
+  }
+}

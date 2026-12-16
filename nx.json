@@ -18,7 +18,7 @@
     ]
   },
   "release": {
-    "projects": ["packages/*"],
+    "projects": ["packages/*", "!base-client-wrapper"],
     "projectsRelationship": "independent",
     "changelog": {
       "projectChangelogs": {

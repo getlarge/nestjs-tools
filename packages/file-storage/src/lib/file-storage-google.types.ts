@@ -1,21 +1,26 @@
 import type {
   CreateReadStreamOptions,
   CreateWriteStreamOptions,
+  DeleteFileOptions,
   DeleteFilesOptions,
   DownloadOptions,
+  FileExistsOptions,
   FileMetadata,
   FileOptions,
+  GetFileMetadataOptions,
   GetFilesOptions,
   GetFilesResponse,
   MoveOptions,
   PreconditionOptions,
   SaveOptions,
   Storage,
+  StorageOptions,
 } from '@google-cloud/storage';
 
 import type {
   FileStorageDeleteDir,
   FileStorageDeleteFile,
+  FileStorageDeleteMany,
   FileStorageDownloadFile,
   FileStorageDownloadStream,
   FileStorageFileExists,
@@ -26,13 +31,9 @@ import type {
   FileStorageUploadStream,
 } from './file-storage.types';
 
-// Mirrors of @google-cloud/storage nodejs-common option types, which its exports map does not expose.
-type DeleteOptions = { ignoreNotFound?: boolean; userProject?: string } & PreconditionOptions;
-type ExistsOptions = object;
-type GetMetadataOptions = object;
-
-// TODO: add authentication options
 export interface FileStorageGoogleSetup {
+  /** Additional client settings; explicit setup fields take precedence. */
+  clientOptions?: StorageOptions;
   maxPayloadSize: number;
   projectId?: string;
   bucketName: string;
@@ -47,7 +48,7 @@ export interface FileStorageGoogleConfig {
 }
 
 export interface FileStorageGoogleFileExists extends FileStorageFileExists {
-  options?: ExistsOptions & FileOptions;
+  options?: FileExistsOptions & FileOptions;
 }
 
 export interface FileStorageGoogleMoveFile extends FileStorageMoveFile {
@@ -71,11 +72,11 @@ export interface FileStorageGoogleDownloadStream extends FileStorageDownloadStre
 }
 
 export interface FileStorageGoogleDeleteFile extends FileStorageDeleteFile {
-  options?: DeleteOptions & FileOptions;
+  options?: DeleteFileOptions & PreconditionOptions & FileOptions;
 }
 
 export interface FileStorageGoogleGetFileMeta extends FileStorageGetFileMeta {
-  options?: GetMetadataOptions & FileOptions;
+  options?: GetFileMetadataOptions & FileOptions;
 }
 
 export type FileStorageGoogleGetFileMetaOutput = FileMetadata;
@@ -86,4 +87,8 @@ export interface FileStorageGoogleDeleteDir extends FileStorageDeleteDir {
 
 export interface FileStorageGoogleReadDir<R = string[]> extends FileStorageReadDir<R, GetFilesResponse> {
   options?: Omit<GetFilesOptions, 'prefix'> & FileOptions;
+}
+
+export interface FileStorageGoogleDeleteMany extends FileStorageDeleteMany {
+  options?: PreconditionOptions & Pick<FileOptions, 'generation' | 'userProject'>;
 }

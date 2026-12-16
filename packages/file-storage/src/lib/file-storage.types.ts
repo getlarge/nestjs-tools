@@ -25,6 +25,7 @@ export type FileStorageTransformPath = (
 export interface FileStorageBaseArgs {
   filePath: string;
   request?: Request;
+  signal?: AbortSignal;
 }
 
 type Options = string | any;
@@ -66,6 +67,7 @@ export interface FileStorageGetFileMeta extends FileStorageBaseArgs {
 export interface FileStorageDirBaseArgs {
   dirPath: string;
   request?: Request;
+  signal?: AbortSignal;
 }
 
 export interface FileStorageReadDir<R = string[], T = any> extends FileStorageDirBaseArgs {
@@ -74,4 +76,25 @@ export interface FileStorageReadDir<R = string[], T = any> extends FileStorageDi
 
 export interface FileStorageDeleteDir extends FileStorageDirBaseArgs {
   options?: Options;
+}
+
+/** Deletes explicit paths. Repeated input paths are processed once. */
+export interface FileStorageDeleteMany {
+  filePaths: readonly string[];
+  request?: Request;
+  signal?: AbortSignal;
+  options?: Options;
+}
+
+export interface FileStorageDeleteManyFailure {
+  filePath: string;
+  /** A batch failure has an uncertain outcome; some deletes may have completed. */
+  scope: 'file' | 'batch';
+  error: unknown;
+}
+
+export interface FileStorageDeleteManyResult {
+  /** Original paths successfully deleted or already absent. */
+  deleted: string[];
+  failed: FileStorageDeleteManyFailure[];
 }

@@ -4,5 +4,19 @@
   "sourceRoot": "packages/file-storage/src",
   "projectType": "library",
   "tags": [],
-  "targets": {}
+  "targets": {
+    "test": {
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/jest.preset.js",
+        {
+          "externalDependencies": ["jest", "@nx/jest", "ts-jest"]
+        },
+        {
+          "env": "RUN_CLOUD_STORAGE_TESTS"
+        }
+      ]
+    }
+  }
 }

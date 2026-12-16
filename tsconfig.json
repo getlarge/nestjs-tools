@@ -10,6 +10,9 @@
       "path": "./packages/async-local-storage"
     },
     {
+      "path": "./packages/base-client-wrapper"
+    },
+    {
       "path": "./packages/cluster"
     },
     {
@@ -20,6 +23,24 @@
     },
     {
       "path": "./packages/file-storage"
+    },
+    {
+      "path": "./packages/hydra-client-wrapper"
+    },
+    {
+      "path": "./packages/keto-cli"
+    },
+    {
+      "path": "./packages/keto-client-wrapper"
+    },
+    {
+      "path": "./packages/keto-relations-parser"
+    },
+    {
+      "path": "./packages/kratos-cli"
+    },
+    {
+      "path": "./packages/kratos-client-wrapper"
     },
     {
       "path": "./packages/lock"

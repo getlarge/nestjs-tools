@@ -1,0 +1,8 @@
+{
+  "name": "keto-cli",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/keto-cli/src",
+  "projectType": "library",
+  "tags": ["scope:keto"],
+  "targets": {}
+}

@@ -1,0 +1,59 @@
+courier:
+  message_retries: 5
+  delivery_strategy: smtp
+  smtp:
+    connection_uri: smtps://test:test@mailslurper:1025/?skip_ssl_verify=true
+dsn: memory
+identity:
+  default_schema_id: default
+  schemas:
+    - id: default
+      url: file:///home/ory/identity.schema.json
+secrets:
+  cipher:
+    - 32-LONG-SECRET-NOT-SECURE-AT-ALL
+  cookie:
+    - cookie_secret_not_good_not_secure
+selfservice:
+  default_browser_return_url: http://127.0.0.1:44550/
+  allowed_return_urls:
+    - http://127.0.0.1:44550
+
+  methods:
+    password:
+      enabled: true
+      config:
+        min_password_length: 6
+        identifier_similarity_check_enabled: false
+        haveibeenpwned_enabled: false
+
+  flows:
+    error:
+      ui_url: http://127.0.0.1:44550/error
+
+    settings:
+      ui_url: http://127.0.0.1:44550/settings
+      privileged_session_max_age: 15m
+      required_aal: highest_available
+
+    logout:
+      after:
+        default_browser_return_url: http://127.0.0.1:44550/login
+
+    login:
+      ui_url: http://127.0.0.1:44550/login
+
+    registration:
+      ui_url: http://127.0.0.1:44550/registration
+      after:
+        password:
+          hooks:
+            - hook: session
+
+serve:
+  admin:
+    base_url: http://kratos:4434/
+  public:
+    base_url: http://127.0.0.1:4433/
+
+version: v1.1.0

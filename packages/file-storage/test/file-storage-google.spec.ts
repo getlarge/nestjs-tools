@@ -21,6 +21,6 @@ describeCloud('file-storage-GC live contract', () => {
       },
     );
     expect(stdout).toContain('# fail 0');
-    expect(stdout).toMatch(/# pass 13\b/);
+    expect(stdout).toMatch(/# pass 14\b/);
   }, 125_000);
 });

@@ -5,6 +5,8 @@ import type { FileStorage } from './file-storage.class';
 import {
   FileStorageDeleteDir,
   FileStorageDeleteFile,
+  FileStorageDeleteMany,
+  FileStorageDeleteManyResult,
   FileStorageDownloadFile,
   FileStorageDownloadStream,
   FileStorageFileExists,
@@ -17,6 +19,7 @@ import {
 import type {
   FileStorageLocalDeleteDir,
   FileStorageLocalDeleteFile,
+  FileStorageLocalDeleteMany,
   FileStorageLocalDownloadFile,
   FileStorageLocalDownloadStream,
   FileStorageLocalFileExists,
@@ -30,6 +33,7 @@ import type {
 import type {
   FileStorageGoogleDeleteDir,
   FileStorageGoogleDeleteFile,
+  FileStorageGoogleDeleteMany,
   FileStorageGoogleDownloadFile,
   FileStorageGoogleDownloadStream,
   FileStorageGoogleFileExists,
@@ -43,6 +47,7 @@ import type {
 import type {
   FileStorageS3DeleteDir,
   FileStorageS3DeleteFile,
+  FileStorageS3DeleteMany,
   FileStorageS3DownloadFile,
   FileStorageS3DownloadStream,
   FileStorageS3FileExists,
@@ -112,6 +117,14 @@ type DeleteFileArgs<S extends StorageType> = S extends StorageType.S3
       ? FileStorageLocalDeleteFile
       : FileStorageDeleteFile;
 
+type DeleteManyArgs<S extends StorageType> = S extends StorageType.S3
+  ? FileStorageS3DeleteMany
+  : S extends StorageType.GC
+    ? FileStorageGoogleDeleteMany
+    : S extends StorageType.FS
+      ? FileStorageLocalDeleteMany
+      : FileStorageDeleteMany;
+
 type GetFileMetaArgs<S extends StorageType> = S extends StorageType.S3
   ? FileStorageS3GetFileMeta
   : S extends StorageType.GC
@@ -179,6 +192,10 @@ export class FileStorageService<S extends StorageType = StorageType> implements 
 
   deleteFile(args: DeleteFileArgs<S>): Promise<boolean> {
     return this.fileStorage.deleteFile(args);
+  }
+
+  deleteMany(args: DeleteManyArgs<S>): Promise<FileStorageDeleteManyResult> {
+    return this.fileStorage.deleteMany(args);
   }
 
   getFileMeta(args: GetFileMetaArgs<S>): Promise<GetFileMetaResult<S>> {

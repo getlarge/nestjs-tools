@@ -6,6 +6,7 @@ import { pipeline } from 'node:stream/promises';
 
 import { FileStorageModule, FileStorageService, StorageType } from '../src';
 import {
+  cloudDeleteManyContract,
   cloudTestsEnabled,
   createCloudPrefix,
   createDummyFile,
@@ -96,6 +97,10 @@ describeCloud('file-storage-S3 live contract', () => {
     const oldFileExists = await fileExists(fileStorage, file.filePath, false);
     expect(oldFileExists).toBe(false);
   });
+
+  it('deleteMany removes exactly the requested cloud objects', async () => {
+    await cloudDeleteManyContract(fileStorage);
+  }, 90_000);
 
   it('uploadStream uploads a file', async () => {
     const filePath = randomUUID();

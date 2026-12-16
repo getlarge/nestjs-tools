@@ -202,6 +202,62 @@ to work. Client settings apply to all operations on that storage instance;
 individual calls keep their existing backend-specific `options` and `signal`.
 The filesystem backend has no SDK client; use its existing operation `options`.
 
+## Deleting several files
+
+Use `deleteMany` for an explicit list of paths:
+
+```ts
+const result = await storage.deleteMany({
+  filePaths: ['images/a.png', 'images/b.png'],
+  request,
+  signal: AbortSignal.timeout(10_000),
+});
+
+// Original input paths, including files that were already absent.
+console.info(result.deleted);
+for (const failure of result.failed) {
+  console.error(failure.filePath, failure.scope, failure.error);
+}
+```
+
+Repeated input paths are processed once. Each path goes through the configured
+`filePath` resolver with `MethodTypes.DELETE` and the supplied request context.
+Empty input produces `{ deleted: [], failed: [] }` without storage requests.
+An already cancelled signal rejects even for empty input.
+
+| Provider     | Execution                                                                     | Options                                                                  |
+| ------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| S3           | Sequential batches of up to 1,000 keys using `DeleteObjects`, without listing | `DeleteObjectsCommandInput` options except `Bucket` and `Delete`         |
+| Google Cloud | Sequential multipart JSON API batches of up to 100 deletes                    | `generation`, `userProject`, and generation/metageneration preconditions |
+| Filesystem   | Up to 16 concurrent unlink operations                                         | None                                                                     |
+
+Missing files count as successful deletes for every provider. Per-file failures
+(including path resolver errors) have `scope: 'file'`. Request failures and
+malformed or incomplete responses have `scope: 'batch'`, because those outcomes
+may be uncertain: a provider might have deleted files before the connection
+failed. Later batches still run after failures. These failures are returned in
+`failed`; they do not reject the call. S3 errors retain the SDK's `Code` and
+`Message`; Google per-file errors expose `code` (HTTP status) and `details`.
+
+Cancellation rejects with the signal's reason and stops scheduling new work.
+Completed deletes cannot be rolled back, and in-flight work may still complete.
+A rejected cancellation does not return a partial result. S3 and Google forward
+the signal to their HTTP transports; filesystem cancellation cannot undo an
+unlink already issued.
+
+Google batching uses the configured v9 SDK transport, including its endpoint,
+authentication, and client interceptors. The multipart payload must be smaller
+than 10 MB; an oversized batch is reported as a batch failure without sending it.
+Whole Google batches are not automatically retried, so precondition failures
+and uncertain outcomes stay visible. Review failed items before retrying them.
+Google still counts and bills each enclosed delete as an individual operation.
+S3 keeps the configured SDK retry policy. On versioned buckets, deletion follows
+each provider's normal current-object behavior; this method does not purge all
+historical versions.
+
+See [S3 multi-object deletion](https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteObjects.html)
+and [Google batch requests](https://docs.cloud.google.com/storage/docs/batch).
+
 ## Testing
 
 The `*.e2e.spec.ts` suites use the real cloud SDKs with local HTTP endpoints and

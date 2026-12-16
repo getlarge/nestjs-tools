@@ -20,6 +20,7 @@ import type {
 import type {
   FileStorageDeleteDir,
   FileStorageDeleteFile,
+  FileStorageDeleteMany,
   FileStorageDownloadFile,
   FileStorageDownloadStream,
   FileStorageFileExists,
@@ -86,4 +87,8 @@ export interface FileStorageGoogleDeleteDir extends FileStorageDeleteDir {
 
 export interface FileStorageGoogleReadDir<R = string[]> extends FileStorageReadDir<R, GetFilesResponse> {
   options?: Omit<GetFilesOptions, 'prefix'> & FileOptions;
+}
+
+export interface FileStorageGoogleDeleteMany extends FileStorageDeleteMany {
+  options?: PreconditionOptions & Pick<FileOptions, 'generation' | 'userProject'>;
 }

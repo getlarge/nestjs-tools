@@ -11,9 +11,15 @@ on:
       - synchronize
       - ready_for_review
     # No base-branch filter: stacked PRs (base != main) need the required check too.
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Open same-repository PR number to test against cloud storage
+        required: true
+        type: number
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && format('cloud-pr-{0}', inputs.pull_request) || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -29,6 +35,7 @@ permissions:
 
 jobs:
   setup-and-test:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     # Protected main pushes use the environment's read-write Nx Cloud token;
     # ordinary PRs use the read-only repository token. Forks receive no secrets.
@@ -85,13 +92,13 @@ jobs:
 
     steps:
       - name: Check out repository code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version == '22.x' && '22.x' || '' }}
           node-version-file: ${{ matrix.node-version == '24.x' && '.tool-versions' || '' }}
@@ -101,7 +108,7 @@ jobs:
 
       - name: Derive appropriate SHAs for base and head for `nx affected` commands
         id: set-sha
-        uses: nrwl/nx-set-shas@v4
+        uses: nrwl/nx-set-shas@v5
 
       - name: Install dependencies
         run: npm ci
@@ -143,13 +150,18 @@ jobs:
         run: docker compose -f packages/file-storage/compose.yaml down -v
 
   cloud-storage-tests:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Manual runs use main's workflow/environment, checking out only the selected PR's code.
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+          ((github.event_name == 'push' && needs.setup-and-test.result == 'success') ||
+           github.event_name == 'workflow_dispatch') }}
     needs: setup-and-test
     runs-on: ubuntu-latest
     environment: protected
     timeout-minutes: 10
     permissions:
       contents: read
+      pull-requests: read
       id-token: write
     env:
       S3_BUCKET: ${{ vars.S3_BUCKET }}
@@ -157,11 +169,28 @@ jobs:
       GC_BUCKET: ${{ vars.GC_BUCKET }}
       GC_PROJECT_ID: ${{ vars.GC_PROJECT_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Resolve requested PR
+        if: github.event_name == 'workflow_dispatch'
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pull_request }}
+        run: |
+          case "$PR_NUMBER" in
+            ''|*[!0-9]*|0*) echo 'PR number must be a positive integer' >&2; exit 1 ;;
+          esac
+          head_sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq -er --arg repo "$GITHUB_REPOSITORY" '
+            select(.state == "open" and .head.repo.full_name == $repo) |
+            .head.sha | select(test("^[0-9a-f]{40}$"))')
+          printf 'sha=%s\n' "$head_sha" >> "$GITHUB_OUTPUT"
+          printf 'Testing PR #%s at `%s`\n' "$PR_NUMBER" "$head_sha" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v7
         with:
+          ref: ${{ steps.pr.outputs.sha || github.sha }}
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .tool-versions
           cache: npm
@@ -169,14 +198,14 @@ jobs:
       - run: npm ci
 
       - name: Configure AWS credentials
-        uses: mcblair/configure-aws-profile-action@v1.0.0
+        uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-arn: arn:aws:iam::555175933160:role/Github_Actions_S3
-          profile-name: github-actions
-          region: ${{ env.S3_REGION }}
+          role-to-assume: arn:aws:iam::555175933160:role/Github_Actions_S3
+          aws-profile: github-actions
+          aws-region: ${{ env.S3_REGION }}
 
       - name: Configure Google Cloud credentials
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@v3
         with:
           project_id: ${{ env.GC_PROJECT_ID }}
           workload_identity_provider: projects/686264090118/locations/global/workloadIdentityPools/github/providers/nestjs-tools

@@ -45,6 +45,7 @@ describe.each(['FS', 'S3', 'Google'])('%s cancellation contract', (backend) => {
     'downloadFile',
     'downloadStream',
     'deleteFile',
+    'deleteMany',
     'getFileMeta',
     'deleteDir',
     'readDir',
@@ -52,6 +53,7 @@ describe.each(['FS', 'S3', 'Google'])('%s cancellation contract', (backend) => {
     await expect(
       storage[method]({
         filePath: 'unused',
+        filePaths: ['unused'],
         dirPath: 'unused',
         newFilePath: 'unused2',
         content: Buffer.alloc(1),

@@ -1,3 +1,18 @@
+## 2.0.2 (2026-12-16)
+
+### 🚀 Features
+
+- **file-storage:** add batched deleteMany across providers ([860cff1](https://github.com/getlarge/nestjs-tools/commit/860cff1))
+
+### 🩹 Fixes
+
+- **nestjs-tools-file-storage:** correct batch framing and verify cloud deletion targets ([83aca6a](https://github.com/getlarge/nestjs-tools/commit/83aca6a))
+
+### ❤️ Thank You
+
+- getlarge
+- LeGreffier @legreffier[bot]
+
 ## 2.0.1 (2026-12-10)
 
 This was a version bump only for nestjs-tools-file-storage to align it with other projects, there were no code changes.

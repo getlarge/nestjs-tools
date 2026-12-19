@@ -13,6 +13,10 @@ This CLI interacts with the [Ory Keto](https://www.ory.sh/keto/docs/) API.
 npm install @getlarge/keto-cli
 ```
 
+> [!NOTE]
+> With NestJS 10, pin `nest-commander` to 3.19.0 in your `package.json` `overrides`. Its later versions depend on
+> `@golevelup/nestjs-discovery` 5 or later, which requires NestJS 11, and npm then installs a second, incompatible NestJS copy.
+
 ## Usage
 
 ### To check if a permission is granted

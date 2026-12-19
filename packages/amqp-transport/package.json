@@ -40,8 +40,8 @@
     "tslib": "^2.3.0"
   },
   "peerDependencies": {
-    "@nestjs/common": "^11",
-    "@nestjs/microservices": "^11",
+    "@nestjs/common": "^11 || ^12",
+    "@nestjs/microservices": "^11 || ^12",
     "amqp-connection-manager": "4",
     "amqplib": ">=0.10.7",
     "promise-breaker": "6.0.0",

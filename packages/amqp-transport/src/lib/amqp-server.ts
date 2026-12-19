@@ -118,9 +118,10 @@ export class AmqpServer extends Server<RmqEvents, RmqStatus> implements CustomTr
     }
   }
 
-  close(): void {
-    this.channel?.close();
-    this.server?.close();
+  async close(): Promise<void> {
+    // Wait for the channel (and the replies it is still confirming) before closing the connection.
+    await this.channel?.close();
+    await this.server?.close();
     this.pendingEventListeners = [];
   }
 
@@ -162,7 +163,7 @@ export class AmqpServer extends Server<RmqEvents, RmqStatus> implements CustomTr
         return;
       }
       if (++this.connectionAttempts === maxConnectionAttempts) {
-        this.close();
+        this.close().catch((closeError: unknown) => this.logger.error(closeError));
         callback?.(error['err'] ?? new Error(CONNECT_FAILED_EVENT_MSG));
       }
     });
@@ -325,7 +326,13 @@ export class AmqpServer extends Server<RmqEvents, RmqStatus> implements CustomTr
     const outgoingResponse = this.serializer.serialize(message as unknown as OutgoingResponse);
     const { options, ...rest } = outgoingResponse;
     const buffer = Buffer.from(JSON.stringify(rest));
-    this.channel?.sendToQueue(replyTo, buffer, { correlationId, ...options });
+    // The returned promise rejects when the channel closes before the broker confirms the reply:
+    // handle it so a shutdown during a reply does not crash the process with an unhandled rejection.
+    this.channel?.sendToQueue(replyTo, buffer, { correlationId, ...options }).catch((error: unknown) => {
+      this.logger.error(
+        `Failed to send reply to ${replyTo}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    });
   }
 
   public unwrap<T>(): T {

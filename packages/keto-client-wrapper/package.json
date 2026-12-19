@@ -49,9 +49,9 @@
     "@getlarge/base-client-wrapper": "0.1.8"
   },
   "peerDependencies": {
-    "@nestjs/axios": "^3 || ^4",
-    "@nestjs/common": "^10 || ^11",
-    "@nestjs/core": "^10 || ^11",
+    "@nestjs/axios": "^3 || ^4 || ^12",
+    "@nestjs/common": "^10 || ^11 || ^12",
+    "@nestjs/core": "^10 || ^11 || ^12",
     "axios": "^1.6 || ^1.7",
     "@ory/client": "^1"
   }

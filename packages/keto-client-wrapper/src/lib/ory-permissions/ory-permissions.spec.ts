@@ -36,23 +36,23 @@ describe('OryPermissionsService', () => {
     expect(OryPermissionsService).toBeDefined();
   });
 
-  describe('maxBatchCheckSize', () => {
-    const createService = (maxBatchCheckSize?: number) =>
+  describe.each(['maxBatchCheckSize', 'maxConcurrentRequests'] as const)('%s', (option) => {
+    const createService = (value?: number) =>
       new OryPermissionsService(
-        { basePath: 'http://localhost', maxBatchCheckSize } as OryPermissionsModuleOptions,
+        { basePath: 'http://localhost', [option]: value } as unknown as OryPermissionsModuleOptions,
         oryBaseService,
       );
 
-    it('should default to the limit of Ory Keto', () => {
-      expect(createService().maxBatchCheckSize).toBe(10);
+    it('should default to 10', () => {
+      expect(createService()[option]).toBe(10);
     });
 
-    it('should use the size set in the module options', () => {
-      expect(createService(50).maxBatchCheckSize).toBe(50);
+    it('should use the value set in the module options', () => {
+      expect(createService(50)[option]).toBe(50);
     });
 
-    it.each([0, -1, 2.5, NaN])('should refuse %p', (size) => {
-      expect(() => createService(size)).toThrow('maxBatchCheckSize must be a positive integer');
+    it.each([0, -1, 2.5, NaN])('should refuse %p', (value) => {
+      expect(() => createService(value)).toThrow(`${option} must be a positive integer`);
     });
   });
 

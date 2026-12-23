@@ -1,3 +1,4 @@
+export { OryBatchPermissionCheckError, OryPermissionDeniedError } from './lib/ory-authorization.errors';
 export { OryAuthorizationGuard, type OryAuthorizationGuardOptions } from './lib/ory-authorization.guard';
 export {
   type EnhancedRelationTupleFactory,

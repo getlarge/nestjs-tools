@@ -1,0 +1,196 @@
+import { OryBaseService } from '@getlarge/base-client-wrapper';
+import { ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { Test, TestingModule } from '@nestjs/testing';
+import { AxiosHeaders } from 'axios';
+
+import { OryBatchPermissionCheckError, OryPermissionDeniedError } from './ory-authorization.errors';
+import { OryAuthorizationGuard, OryAuthorizationGuardOptions } from './ory-authorization.guard';
+import { EnhancedRelationTupleFactory, OryPermissionChecks } from './ory-permission-checks.decorator';
+import { OryPermissionsModuleOptions, OryPermissionsService } from './ory-permissions';
+
+const mockAxiosResponse = <D = object>(data: D) => {
+  return {
+    status: 200,
+    statusText: 'OK',
+    headers: {},
+    config: {
+      url: 'http://localhost',
+      headers: new AxiosHeaders(),
+    },
+    data,
+  };
+};
+
+describe('OryAuthorizationGuard errors and concurrency', () => {
+  let oryPermissionsService: OryPermissionsService;
+  let reflector: Reflector;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        OryPermissionsService,
+        {
+          provide: OryPermissionsModuleOptions,
+          useValue: {
+            basePath: 'http://localhost',
+            supportBatchPermissionCheck: true,
+          },
+        },
+        {
+          provide: OryBaseService,
+          useValue: {
+            axios: {
+              request: jest.fn(),
+            },
+          },
+        },
+      ],
+    }).compile();
+
+    oryPermissionsService = module.get(OryPermissionsService);
+    reflector = module.get(Reflector);
+  });
+
+  const context = {} as ExecutionContext;
+  const tuples = (count: number, subject = '@User:bob') =>
+    Array.from({ length: count }, (_, index) => `Doc:${index}#read${subject}`);
+  const allOf = (conditions: string[]) => ({ type: 'AND', conditions }) satisfies EnhancedRelationTupleFactory;
+
+  /** The guard passes each error it meets to unauthorizedFactory: rethrow it unchanged. */
+  const passError: Partial<OryAuthorizationGuardOptions> = { unauthorizedFactory: (_, error) => error as Error };
+  const createGuard = (options = passError) => new (OryAuthorizationGuard(options))(reflector, oryPermissionsService);
+
+  describe('batch results', () => {
+    const mockResults = (results: unknown) =>
+      jest
+        .spyOn(oryPermissionsService, 'batchCheckPermission')
+        .mockResolvedValue(mockAxiosResponse({ results }) as never);
+    const [first, second] = tuples(2);
+    const evaluate = (options?: Partial<OryAuthorizationGuardOptions>) =>
+      createGuard(options).evaluateConditions({ type: 'OR', conditions: [first, second] }, context);
+
+    it.each<[string, unknown]>([
+      ['no results', undefined],
+      ['too few results', [{ allowed: true }]],
+      ['too many results', [{ allowed: true }, { allowed: true }, { allowed: true }]],
+    ])('should refuse a response with %s', async (_, results) => {
+      mockResults(results);
+
+      await expect(evaluate()).rejects.toThrow(OryBatchPermissionCheckError);
+    });
+
+    it.each<[string, unknown]>([
+      ['is not a boolean', { allowed: 'true' }],
+      ['is missing', null],
+      ['is allowed with an error', { allowed: true, error: 'The requested resource could not be found' }],
+      ['has an error', { allowed: false, error: 'The request was malformed' }],
+    ])('should refuse a result that %s, and name its relation tuple', async (_, result) => {
+      mockResults([{ allowed: true }, result]);
+
+      const error = await evaluate().catch((err) => err);
+
+      expect(error).toBeInstanceOf(OryBatchPermissionCheckError);
+      expect(error.message).toContain(second);
+      expect(error.message).not.toContain(first);
+    });
+
+    // Keto denies a single check in this case
+    it('should deny a relation tuple that Keto does not find', async () => {
+      mockResults([{ allowed: false, error: 'The requested resource could not be found' }, { allowed: true }]);
+
+      const { results } = await evaluate();
+
+      expect(results[first].allowed).toBe(false);
+      expect(results[second].allowed).toBe(true);
+    });
+
+    it('should refuse access with the default options', async () => {
+      mockResults([{ allowed: true }]);
+
+      await expect(evaluate({})).rejects.toThrow('Forbidden');
+    });
+  });
+
+  describe('unauthorizedFactory', () => {
+    class DocController {
+      @OryPermissionChecks('Doc:1#read@User:bob')
+      get() {
+        return true;
+      }
+    }
+    const handlerContext = {
+      getClass: () => DocController,
+      getHandler: () => DocController.prototype.get,
+    } as unknown as ExecutionContext;
+
+    it('should receive an OryPermissionDeniedError when Keto denies access', async () => {
+      jest
+        .spyOn(oryPermissionsService, 'batchCheckPermission')
+        .mockResolvedValue(mockAxiosResponse({ results: [{ allowed: false }] }));
+
+      await expect(createGuard().canActivate(handlerContext)).rejects.toThrow(OryPermissionDeniedError);
+    });
+
+    it('should receive the original error when the request to Keto fails', async () => {
+      const outage = new Error('connect ECONNREFUSED');
+      jest.spyOn(oryPermissionsService, 'batchCheckPermission').mockRejectedValue(outage);
+
+      await expect(createGuard().canActivate(handlerContext)).rejects.toBe(outage);
+    });
+  });
+
+  describe('maxConcurrentRequests', () => {
+    /** Counts the requests in flight, and answers each of them after a tick. */
+    const trackRequests = () => {
+      const requests = { total: 0, inFlight: 0, peak: 0 };
+      const respond = async <T>(data: T) => {
+        requests.total++;
+        requests.peak = Math.max(requests.peak, ++requests.inFlight);
+        await new Promise((resolve) => setImmediate(resolve));
+        requests.inFlight--;
+        return mockAxiosResponse(data) as never;
+      };
+      jest
+        .spyOn(oryPermissionsService, 'batchCheckPermission')
+        .mockImplementation(({ batchCheckPermissionBody } = {}) =>
+          respond({ results: (batchCheckPermissionBody?.tuples ?? []).map(() => ({ allowed: true })) }),
+        );
+      jest.spyOn(oryPermissionsService, 'checkPermission').mockImplementation(() => respond({ allowed: true }));
+      jest.spyOn(oryPermissionsService, 'expandPermissions').mockImplementation(() => respond({}));
+      return requests;
+    };
+
+    beforeEach(() => {
+      Object.defineProperty(oryPermissionsService, 'maxConcurrentRequests', { value: 3 });
+      Object.defineProperty(oryPermissionsService, 'maxBatchCheckSize', { value: 2 });
+    });
+
+    it.each<[string, boolean, string[], number]>([
+      ['batches', true, tuples(20), 10],
+      ['single checks', false, tuples(10), 10],
+      ['expansions', true, tuples(10, ''), 10],
+    ])('should limit the %s in flight', async (_, supportBatchPermissionCheck, conditions, total) => {
+      Object.defineProperty(oryPermissionsService, 'supportBatchPermissionCheck', {
+        value: supportBatchPermissionCheck,
+      });
+      const requests = trackRequests();
+
+      await expect(createGuard().evaluateConditions(allOf(conditions), context)).resolves.toMatchObject({
+        allowed: true,
+      });
+
+      expect(requests).toEqual({ total, inFlight: 0, peak: 3 });
+    });
+
+    it('should not start more requests after a failure', async () => {
+      const spy = jest
+        .spyOn(oryPermissionsService, 'batchCheckPermission')
+        .mockRejectedValue(new Error('connect ECONNREFUSED'));
+
+      await expect(createGuard().evaluateConditions(allOf(tuples(20)), context)).rejects.toThrow('ECONNREFUSED');
+
+      expect(spy).toHaveBeenCalledTimes(3);
+    });
+  });
+});

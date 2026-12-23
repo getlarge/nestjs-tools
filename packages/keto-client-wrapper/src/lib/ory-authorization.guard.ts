@@ -9,12 +9,7 @@ import { Reflector } from '@nestjs/core';
 import type { PermissionApiExpandPermissionsRequest } from '@ory/client';
 import type { Observable } from 'rxjs';
 
-import {
-  EnhancedRelationTupleFactory,
-  getOryPermissionChecks,
-  RelationTupleCondition,
-  RelationTupleFactory,
-} from './ory-permission-checks.decorator';
+import { EnhancedRelationTupleFactory, getOryPermissionChecks } from './ory-permission-checks.decorator';
 import { OryPermissionsService } from './ory-permissions';
 
 type EvaluationResult = {
@@ -33,6 +28,9 @@ export interface OryAuthorizationGuardOptions {
   unauthorizedFactory: (this: IAuthorizationGuard, ctx: ExecutionContext, error: unknown) => Error;
 }
 
+/** Conditions without functions: each string is one relation tuple. */
+type ResolvedCondition = string | { type: 'AND' | 'OR'; conditions: ResolvedCondition[] };
+
 export type NestedCondition = {
   type: 'AND' | 'OR';
   conditions: (boolean | NestedCondition)[];
@@ -45,7 +43,7 @@ export abstract class IAuthorizationGuard implements CanActivate {
   abstract canActivate(context: ExecutionContext): boolean | Promise<boolean> | Observable<boolean>;
 
   abstract evaluateConditions(
-    factory: RelationTupleFactory | RelationTupleCondition,
+    factory: EnhancedRelationTupleFactory,
     context: ExecutionContext,
   ): Promise<EvaluationResult>;
 }
@@ -74,38 +72,47 @@ export const OryAuthorizationGuard = (
       };
     }
 
+    /**
+     * Calls the functions once, so that the tuples sent to Keto and the
+     * evaluation of their results always follow the same structure.
+     */
+    private resolveConditions(factory: EnhancedRelationTupleFactory, context: ExecutionContext): ResolvedCondition {
+      if (typeof factory === 'string') {
+        return factory;
+      }
+      if (typeof factory === 'function') {
+        return this.resolveConditions(factory(context), context);
+      }
+      return {
+        type: factory.type,
+        conditions: factory.conditions.map((condition) => this.resolveConditions(condition, context)),
+      };
+    }
+
     private flattenConditions(
-      factory: EnhancedRelationTupleFactory,
+      condition: ResolvedCondition,
       context: ExecutionContext,
       parentType: 'AND' | 'OR' | null = null,
     ): { tuple: RelationTuple; relation: string; type: 'AND' | 'OR' | null }[] {
-      const { unauthorizedFactory } = this.options;
-
-      if (typeof factory === 'string' || typeof factory === 'function') {
-        const relationTuple = typeof factory === 'string' ? factory : factory(context);
-        if (typeof relationTuple !== 'string') {
-          return this.flattenConditions(relationTuple, context, parentType);
-        }
-        const result = parseRelationTuple(relationTuple);
-        if (result.hasError()) {
-          throw unauthorizedFactory.bind(this)(context, result.error);
-        }
-
-        return [
-          {
-            tuple: result.value,
-            relation: relationTuple,
-            type: parentType || null,
-          },
-        ];
+      if (typeof condition !== 'string') {
+        return condition.conditions.flatMap((cond) => this.flattenConditions(cond, context, condition.type));
       }
 
-      return factory.conditions.flatMap((cond) => this.flattenConditions(cond, context, factory.type));
+      const result = parseRelationTuple(condition);
+      if (result.hasError()) {
+        throw this.options.unauthorizedFactory.bind(this)(context, result.error);
+      }
+
+      return [{ tuple: result.value, relation: condition, type: parentType }];
     }
 
     private evaluateLogicalStructure(condition: EnhancedNestedCondition): boolean {
       if (typeof condition === 'boolean') {
         return condition;
+      }
+      // `every` is true for an empty list: a condition that checks nothing must not allow access
+      if (condition.conditions.length === 0) {
+        return false;
       }
       if (condition.type === 'AND') {
         return condition.conditions.every((cond) => {
@@ -126,7 +133,7 @@ export const OryAuthorizationGuard = (
     }
 
     private constructEvaluationResult(
-      factory: EnhancedRelationTupleFactory,
+      resolvedCondition: ResolvedCondition,
       flattenedConditions: ReturnType<AuthorizationGuard['flattenConditions']>,
       permissionResults: boolean[],
     ): EvaluationResult {
@@ -136,8 +143,8 @@ export const OryAuthorizationGuard = (
       };
       let index = 0;
 
-      function replaceWithResults(condition: EnhancedRelationTupleFactory): EnhancedNestedCondition {
-        if (typeof condition === 'string' || typeof condition === 'function') {
+      function replaceWithResults(condition: ResolvedCondition): EnhancedNestedCondition {
+        if (typeof condition === 'string') {
           const allowed = permissionResults[index];
           const { relation, type } = flattenedConditions[index];
           evaluationResult.results[relation] = {
@@ -154,7 +161,7 @@ export const OryAuthorizationGuard = (
         };
       }
 
-      const logicalStructure = replaceWithResults(factory);
+      const logicalStructure = replaceWithResults(resolvedCondition);
       evaluationResult.allowed = this.evaluateLogicalStructure(logicalStructure);
 
       return evaluationResult;
@@ -165,7 +172,8 @@ export const OryAuthorizationGuard = (
       context: ExecutionContext,
     ): Promise<EvaluationResult> {
       const { unauthorizedFactory } = this.options;
-      const flattenedConditions = this.flattenConditions(factory, context);
+      const resolvedCondition = this.resolveConditions(factory, context);
+      const flattenedConditions = this.flattenConditions(resolvedCondition, context);
       const partialTuples: { tuple: RelationTuple; index: number }[] = [];
       const fullTuples: { tuple: RelationTuple; index: number }[] = [];
 
@@ -215,7 +223,11 @@ export const OryAuthorizationGuard = (
           );
         }
 
-        const evaluationResult = this.constructEvaluationResult(factory, flattenedConditions, permissionResults);
+        const evaluationResult = this.constructEvaluationResult(
+          resolvedCondition,
+          flattenedConditions,
+          permissionResults,
+        );
 
         return evaluationResult;
       } catch (error) {
@@ -224,7 +236,10 @@ export const OryAuthorizationGuard = (
     }
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
-      const factories = getOryPermissionChecks(this.reflector, context.getHandler()) ?? [];
+      const factories =
+        getOryPermissionChecks(this.reflector, context.getHandler()) ??
+        getOryPermissionChecks(this.reflector, context.getClass()) ??
+        [];
       if (!factories?.length) {
         return true;
       }

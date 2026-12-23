@@ -9,17 +9,27 @@ export interface IOryPermissionsModuleOptions extends OryBaseModuleOptions {
    * Keep in mind that this feature is only supported in an unreleased version of Ory Keto.
    */
   supportBatchPermissionCheck?: boolean;
+  /**
+   * Maximum number of relation tuples in one batch permission check. The guard splits larger batches.
+   * It must not exceed `limit.max_batch_check_size` in the configuration of Ory Keto, which refuses larger batches.
+   * Default is 10, as in Ory Keto.
+   */
+  maxBatchCheckSize?: number;
 }
+
+export const DEFAULT_MAX_BATCH_CHECK_SIZE = 10;
 
 export class OryPermissionsModuleOptions extends OryBaseModuleOptions implements IOryPermissionsModuleOptions {
   basePath: string;
   accessToken?: string;
   supportBatchPermissionCheck: boolean;
+  maxBatchCheckSize?: number;
   constructor(options: IOryPermissionsModuleOptions) {
     super(options);
     this.basePath = options.basePath;
     this.accessToken = options.accessToken;
     this.supportBatchPermissionCheck = options.supportBatchPermissionCheck ?? false;
+    this.maxBatchCheckSize = options.maxBatchCheckSize;
   }
 }
 

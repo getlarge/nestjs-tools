@@ -160,6 +160,24 @@ describe('OryAuthorizationGuard batches', () => {
       ]);
     });
 
+    it('should split the tuples of each depth into batches that Keto accepts', async () => {
+      Object.defineProperty(oryPermissionsService, 'maxBatchCheckSize', { value: 2 });
+      const docs = Array.from({ length: 5 }, (_, index) => `Doc:${index}#update@User:bob`);
+      const spy = mockBatchCheck('0#update', '3#update', '4#update');
+
+      const { results } = await createGuard({
+        resolveMaxDepth: ({ namespace }) => depths[namespace],
+      }).evaluateConditions({ type: 'AND', conditions: ['Group:admin#members@User:bob', ...docs] }, context);
+
+      expect(sentBatches(spy)).toEqual([
+        { maxDepth: 2, tuples: ['admin#members'] },
+        { maxDepth: 4, tuples: ['0#update', '1#update'] },
+        { maxDepth: 4, tuples: ['2#update', '3#update'] },
+        { maxDepth: 4, tuples: ['4#update'] },
+      ]);
+      expect(docs.map((tuple) => results[tuple].allowed)).toEqual([true, false, false, true, true]);
+    });
+
     // At depth 1 Keto returns no children for an object that has some, which
     // the guard would read as "no relations", and allow.
     it('should not apply to expanded relation tuples', async () => {

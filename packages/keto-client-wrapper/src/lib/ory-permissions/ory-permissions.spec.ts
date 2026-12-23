@@ -36,6 +36,26 @@ describe('OryPermissionsService', () => {
     expect(OryPermissionsService).toBeDefined();
   });
 
+  describe('maxBatchCheckSize', () => {
+    const createService = (maxBatchCheckSize?: number) =>
+      new OryPermissionsService(
+        { basePath: 'http://localhost', maxBatchCheckSize } as OryPermissionsModuleOptions,
+        oryBaseService,
+      );
+
+    it('should default to the limit of Ory Keto', () => {
+      expect(createService().maxBatchCheckSize).toBe(10);
+    });
+
+    it('should use the size set in the module options', () => {
+      expect(createService(50).maxBatchCheckSize).toBe(50);
+    });
+
+    it.each([0, -1, 2.5, NaN])('should refuse %p', (size) => {
+      expect(() => createService(size)).toThrow('maxBatchCheckSize must be a positive integer');
+    });
+  });
+
   describe('Should use custom axios instance', () => {
     it('should call checkPermission endpoint', async () => {
       const result = { data: 'test' };

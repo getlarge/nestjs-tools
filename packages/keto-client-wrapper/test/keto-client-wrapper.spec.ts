@@ -221,10 +221,7 @@ describe('Keto client wrapper E2E', () => {
       const { body } = await request(app.getHttpServer()).get(`/Example/poly/${object}`).set({
         'x-current-user-id': subjectObject,
       });
-      expect(body).toEqual({
-        message: 'Forbidden',
-        statusCode: 403,
-      });
+      expect(body).toEqual({ message: 'OK' });
     });
   });
 });

@@ -86,6 +86,10 @@ export class YourController {
 }
 ```
 
+`@OryPermissionChecks` also works on a controller class. The guard then applies its checks to every route of the controller, except the routes that have their own `@OryPermissionChecks`: those replace the checks of the controller.
+
+A condition with no relation tuples, such as `{ type: 'AND', conditions: [] }`, denies access.
+
 ## Development
 
 ### Building

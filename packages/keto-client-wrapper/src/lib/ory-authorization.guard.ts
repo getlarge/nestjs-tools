@@ -11,6 +11,7 @@ import type { Observable } from 'rxjs';
 
 import { EnhancedRelationTupleFactory, getOryPermissionChecks } from './ory-permission-checks.decorator';
 import { OryPermissionsService } from './ory-permissions';
+import { DEFAULT_MAX_BATCH_CHECK_SIZE } from './ory-permissions/ory-permissions.interfaces';
 
 type EvaluationResult = {
   results: {
@@ -207,7 +208,7 @@ export const OryAuthorizationGuard = (
         const depth = this.resolveDepth(item.tuple) ?? this.options.maxDepth;
         groups.set(depth, [...(groups.get(depth) ?? []), item]);
       }
-      const { maxBatchCheckSize } = this.oryService;
+      const { maxBatchCheckSize = DEFAULT_MAX_BATCH_CHECK_SIZE } = this.oryService;
       return Array.from(groups).flatMap(([depth, group]) =>
         Array.from({ length: Math.ceil(group.length / maxBatchCheckSize) }, (_, index) => ({
           maxDepth: depth,

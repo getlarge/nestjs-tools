@@ -118,7 +118,7 @@ OryAuthorizationGuard({
 
 With `supportBatchPermissionCheck`, the guard checks the relation tuples of a route in batches. Keto refuses a batch with more than `limit.max_batch_check_size` relation tuples, which is 10 by default, so the guard splits larger ones and sends them in parallel.
 
-If you raise the limit in Keto, set `maxBatchCheckSize` to the same value to send fewer requests:
+If you raise the limit in Keto, set `maxBatchCheckSize` to the same value to send fewer requests. If your limit is lower than 10, you must set it:
 
 ```ts
 OryPermissionsModule.forRoot({

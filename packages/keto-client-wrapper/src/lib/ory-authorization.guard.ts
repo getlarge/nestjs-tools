@@ -7,7 +7,7 @@ import {
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, mixin, Type } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { CheckPermissionResultWithError, PermissionApiExpandPermissionsRequest } from '@ory/client';
-import { from, lastValueFrom, mergeMap, type Observable } from 'rxjs';
+import { from, lastValueFrom, mergeMap } from 'rxjs';
 
 import { OryBatchPermissionCheckError, OryPermissionDeniedError } from './ory-authorization.errors';
 import { EnhancedRelationTupleFactory, getOryPermissionChecks } from './ory-permission-checks.decorator';
@@ -68,14 +68,11 @@ export type NestedCondition = {
 
 export type EnhancedNestedCondition = boolean | NestedCondition;
 
-export abstract class IAuthorizationGuard implements CanActivate {
-  abstract options: OryAuthorizationGuardOptions;
-  abstract canActivate(context: ExecutionContext): boolean | Promise<boolean> | Observable<boolean>;
-
-  abstract evaluateConditions(
-    factory: EnhancedRelationTupleFactory,
-    context: ExecutionContext,
-  ): Promise<EvaluationResult>;
+/** An interface, and not an abstract class, so that applications can extend the guard and call `super`. */
+export interface IAuthorizationGuard extends CanActivate {
+  options: OryAuthorizationGuardOptions;
+  canActivate(context: ExecutionContext): Promise<boolean>;
+  evaluateConditions(factory: EnhancedRelationTupleFactory, context: ExecutionContext): Promise<EvaluationResult>;
 }
 
 const defaultOptions: OryAuthorizationGuardOptions = {
@@ -115,7 +112,7 @@ export const OryAuthorizationGuard = (
   options: Partial<OryAuthorizationGuardOptions> = {},
 ): Type<IAuthorizationGuard> => {
   @Injectable()
-  class AuthorizationGuard implements CanActivate {
+  class AuthorizationGuard implements IAuthorizationGuard {
     constructor(
       readonly reflector: Reflector,
       readonly oryService: OryPermissionsService,

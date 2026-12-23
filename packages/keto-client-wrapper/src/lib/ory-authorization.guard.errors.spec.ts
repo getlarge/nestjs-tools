@@ -140,6 +140,22 @@ describe('OryAuthorizationGuard errors and concurrency', () => {
     });
   });
 
+  it('should let an application extend the guard', async () => {
+    const [first, second] = tuples(2);
+    class ExtendedGuard extends OryAuthorizationGuard(passError) {
+      override evaluateConditions(factory: EnhancedRelationTupleFactory, ctx: ExecutionContext) {
+        return super.evaluateConditions({ type: 'AND', conditions: [first, factory as string] }, ctx);
+      }
+    }
+    jest
+      .spyOn(oryPermissionsService, 'batchCheckPermission')
+      .mockResolvedValue(mockAxiosResponse({ results: [{ allowed: true }, { allowed: false }] }));
+
+    const { results } = await new ExtendedGuard(reflector, oryPermissionsService).evaluateConditions(second, context);
+
+    expect(Object.keys(results)).toEqual([first, second]);
+  });
+
   describe('maxConcurrentRequests', () => {
     /** Counts the requests in flight, and answers each of them after a tick. */
     const trackRequests = () => {

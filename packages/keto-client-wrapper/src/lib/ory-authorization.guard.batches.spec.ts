@@ -107,7 +107,8 @@ describe('OryAuthorizationGuard batches', () => {
     });
 
     it('should assign each result to its own relation tuple', async () => {
-      mockBatchCheck('1#update', 'admin#members');
+      // grouping by depth moves only this tuple's result: the test fails if results follow the order of the batches
+      mockBatchCheck('admin#members');
 
       const { results } = await createGuard({
         resolveMaxDepth: ({ namespace }) => depths[namespace],
@@ -116,7 +117,7 @@ describe('OryAuthorizationGuard batches', () => {
       expect(Object.entries(results).map(([tuple, { allowed }]) => [tuple, allowed])).toEqual([
         ['Doc:1#delete@User:bob', false],
         ['Group:admin#members@User:bob', true],
-        ['Doc:1#update@User:bob', true],
+        ['Doc:1#update@User:bob', false],
         ['Group:superadmin#members@User:bob', false],
       ]);
     });
@@ -160,8 +161,25 @@ describe('OryAuthorizationGuard batches', () => {
       ]);
     });
 
-    // At depth 1 Keto returns no children for an object that has some, which
-    // the guard would read as "no relations", and allow.
+    // Keto reads a depth of 0 or less as "the maximum depth of the server"
+    it.each([0, -1, 1.5, NaN])('should refuse a depth of %p without sending a request', async (depth) => {
+      const batchSpy = mockBatchCheck('1#delete');
+      const checkSpy = jest
+        .spyOn(oryPermissionsService, 'checkPermission')
+        .mockResolvedValue(mockAxiosResponse({ allowed: true }));
+      const guard = createGuard({
+        resolveMaxDepth: () => depth,
+        unauthorizedFactory: (_, error) => error as Error,
+      });
+
+      await expect(guard.evaluateConditions(factory, context)).rejects.toThrow(RangeError);
+      Object.defineProperty(oryPermissionsService, 'supportBatchPermissionCheck', { value: false });
+      await expect(guard.evaluateConditions(factory, context)).rejects.toThrow(RangeError);
+
+      expect(batchSpy).not.toHaveBeenCalled();
+      expect(checkSpy).not.toHaveBeenCalled();
+    });
+
     it('should not apply to expanded relation tuples', async () => {
       const resolveMaxDepth = jest.fn(() => 1);
       const spy = jest
@@ -172,6 +190,37 @@ describe('OryAuthorizationGuard batches', () => {
 
       expect(spy).toHaveBeenCalledWith(expect.objectContaining({ maxDepth: 3 }));
       expect(resolveMaxDepth).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('failures and relation tuples without a subject', () => {
+    const context = {} as ExecutionContext;
+    const createGuard = () => new (OryAuthorizationGuard())(reflector, oryPermissionsService);
+    const leaf = { type: 'leaf', tuple: { namespace: '', object: '', relation: '' } };
+
+    it.each<[string, unknown, boolean]>([
+      ['no relation', { code: 404, status: 'Not Found', message: 'no relation tuple found' }, true],
+      ['relations', { type: 'union', children: [leaf] }, false],
+      ['relations below the maximum depth', leaf, false],
+      ['an empty body', {}, false],
+      ['a body that is not JSON', '<html></html>', false],
+    ])('should handle an expansion that returns %s', async (_, body, allowed) => {
+      jest.spyOn(oryPermissionsService, 'expandPermissions').mockResolvedValue(mockAxiosResponse(body) as never);
+
+      await expect(createGuard().evaluateConditions('Doc:1#owners', context)).resolves.toMatchObject({ allowed });
+    });
+
+    it('should refuse access when an expansion fails', async () => {
+      jest.spyOn(oryPermissionsService, 'expandPermissions').mockRejectedValue(new Error('Keto is down'));
+
+      await expect(createGuard().evaluateConditions('Doc:1#owners', context)).rejects.toThrow('Forbidden');
+    });
+
+    it('should refuse access when a single check fails', async () => {
+      Object.defineProperty(oryPermissionsService, 'supportBatchPermissionCheck', { value: false });
+      jest.spyOn(oryPermissionsService, 'checkPermission').mockRejectedValue(new Error('Keto is down'));
+
+      await expect(createGuard().evaluateConditions('Doc:1#read@User:bob', context)).rejects.toThrow('Forbidden');
     });
   });
 });

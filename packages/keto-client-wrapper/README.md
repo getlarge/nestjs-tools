@@ -92,7 +92,7 @@ A condition with no relation tuples, such as `{ type: 'AND', conditions: [] }`, 
 
 ### Set the depth of each permission check
 
-The guard checks every relation tuple with the same `maxDepth` (3 by default). When one of your permissions needs a high depth, the simple ones pay for it: before Keto denies a check, it may expand every member of a relation, one SQL query at a time.
+With `supportBatchPermissionCheck`, the guard checks every relation tuple with the same `maxDepth` (3 by default). Without it, Keto uses its own maximum depth. When one of your permissions needs a high depth, the simple ones pay for it: before Keto denies a check, it may expand every member of a relation, one SQL query at a time.
 
 Use `resolveMaxDepth` to give each relation tuple the lowest depth it needs:
 
@@ -105,8 +105,14 @@ OryAuthorizationGuard({
 
 - When it returns `undefined`, the check uses the same depth as without this option.
 - Keto accepts one depth per batch, so the guard sends one batch per depth, in parallel.
-- A depth that is too low denies access. Test the depth of each permission against your own namespaces. With members stored as subject sets, such as `Group:admin#members@User:bob`, a direct membership needs 2.
-- It does not apply to relation tuples without a subject, such as `Toy:car#owners`, which always use `maxDepth`. Keep `maxDepth` at 2 or more if you use them: at 1, Keto returns no children, and the guard would allow access.
+- It must return a positive integer or `undefined`. Keto never goes deeper than its own `limit.max_read_depth`, which is 5 by default.
+- Test the depth of each permission against your own namespaces, both for users who have access and for users who don't. With members stored as subject sets, such as `Group:admin#members@User:bob`, a direct membership needs 2.
+- It does not apply to relation tuples without a subject, such as `Toy:car#owners`, which always use `maxDepth`.
+
+> [!WARNING]
+> **Do not lower the depth of a permission that uses `!`**, directly or through another permission. For other permissions, a depth that is too low denies access. With `!`, it can **allow** access that your policy denies: Keto reads "not found within this depth" as "not a member", and `!` turns that into "allowed".
+>
+> For example, with `steal: (ctx) => !this.related.owners.includes(ctx.subject)`, an owner is denied at depth 2, but allowed at depth 1. The same applies to `maxDepth`.
 
 ## Development
 

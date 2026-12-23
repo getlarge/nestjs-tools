@@ -35,13 +35,17 @@ export interface OryAuthorizationGuardOptions {
    *
    * When a check is denied, Keto may have expanded every member of a relation
    * down to the maximum depth, so the lowest depth that can resolve a relation
-   * is the cheapest. A depth that is too low denies access.
+   * is the cheapest.
+   *
+   * WARNING: a depth that is too low denies access, except for a permission that
+   * uses `!`, directly or through another permission: it can ALLOW access that
+   * the policy denies. Do not lower the depth of these permissions.
+   *
+   * It must be a positive integer: Keto reads 0 or less as its own maximum depth.
    *
    * Keto accepts one depth per batch: the guard sends one batch per depth.
    *
-   * It does not apply to relation tuples without a subject (`Toy:car#owners`):
-   * when their depth is too low, Keto returns no children, which would allow
-   * access.
+   * It does not apply to relation tuples without a subject (`Toy:car#owners`).
    */
   resolveMaxDepth?: (tuple: RelationTuple) => number | undefined;
   postCheck?: (this: IAuthorizationGuard, result: EvaluationResult) => void;
@@ -187,11 +191,18 @@ export const OryAuthorizationGuard = (
       return evaluationResult;
     }
 
+    private resolveDepth(tuple: RelationTuple): number | undefined {
+      const depth = this.options.resolveMaxDepth?.(tuple);
+      if (depth !== undefined && (!Number.isInteger(depth) || depth < 1)) {
+        throw new RangeError(`resolveMaxDepth must return a positive integer or undefined, received ${depth}`);
+      }
+      return depth;
+    }
+
     private groupByDepth<T extends { tuple: RelationTuple }>(tuples: T[]): Map<number, T[]> {
-      const { maxDepth, resolveMaxDepth } = this.options;
       const groups = new Map<number, T[]>();
       for (const item of tuples) {
-        const depth = resolveMaxDepth?.(item.tuple) ?? maxDepth;
+        const depth = this.resolveDepth(item.tuple) ?? this.options.maxDepth;
         groups.set(depth, [...(groups.get(depth) ?? []), item]);
       }
       return groups;
@@ -228,10 +239,10 @@ export const OryAuthorizationGuard = (
             maxDepth: this.options.maxDepth,
           });
           /**
-           * This Keto API endpoint has a quirk,it returns {code: 404, ... } when relation is not found
-           * ? maybe the check should be more complex based on data.type or data.children[n].type
+           * When there are no relations, Keto responds with 200 and { code: 404, ... }. Only this response allows access:
+           * a response without children can also mean that the relations are below the maximum depth.
            **/
-          permissionResults[index] = !data.children || data.children.length === 0;
+          permissionResults[index] = (data as { code?: number }).code === 404;
         }
 
         if (this.oryService.supportBatchPermissionCheck) {
@@ -253,7 +264,7 @@ export const OryAuthorizationGuard = (
             fullTuples.map(async ({ tuple, index }) => {
               const { data } = await this.oryService.checkPermission({
                 ...createPermissionCheckQuery(tuple).unwrapOrThrow(),
-                maxDepth: this.options.resolveMaxDepth?.(tuple),
+                maxDepth: this.resolveDepth(tuple),
               });
               permissionResults[index] = data.allowed;
             }),

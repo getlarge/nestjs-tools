@@ -90,6 +90,24 @@ export class YourController {
 
 A condition with no relation tuples, such as `{ type: 'AND', conditions: [] }`, denies access.
 
+### Set the depth of each permission check
+
+The guard checks every relation tuple with the same `maxDepth` (3 by default). When one of your permissions needs a high depth, the simple ones pay for it: before Keto denies a check, it may expand every member of a relation, one SQL query at a time.
+
+Use `resolveMaxDepth` to give each relation tuple the lowest depth it needs:
+
+```ts
+OryAuthorizationGuard({
+  maxDepth: 8,
+  resolveMaxDepth: ({ namespace }) => (namespace === 'Group' ? 2 : undefined),
+});
+```
+
+- When it returns `undefined`, the check uses the same depth as without this option.
+- Keto accepts one depth per batch, so the guard sends one batch per depth, in parallel.
+- A depth that is too low denies access. Test the depth of each permission against your own namespaces. With members stored as subject sets, such as `Group:admin#members@User:bob`, a direct membership needs 2.
+- It does not apply to relation tuples without a subject, such as `Toy:car#owners`, which always use `maxDepth`. Keep `maxDepth` at 2 or more if you use them: at 1, Keto returns no children, and the guard would allow access.
+
 ## Development
 
 ### Building

@@ -107,7 +107,8 @@ describe('OryAuthorizationGuard batches', () => {
     });
 
     it('should assign each result to its own relation tuple', async () => {
-      mockBatchCheck('1#update', 'admin#members');
+      // grouping by depth moves only this tuple's result: the test fails if results follow the order of the batches
+      mockBatchCheck('admin#members');
 
       const { results } = await createGuard({
         resolveMaxDepth: ({ namespace }) => depths[namespace],
@@ -116,7 +117,7 @@ describe('OryAuthorizationGuard batches', () => {
       expect(Object.entries(results).map(([tuple, { allowed }]) => [tuple, allowed])).toEqual([
         ['Doc:1#delete@User:bob', false],
         ['Group:admin#members@User:bob', true],
-        ['Doc:1#update@User:bob', true],
+        ['Doc:1#update@User:bob', false],
         ['Group:superadmin#members@User:bob', false],
       ]);
     });
@@ -160,26 +161,72 @@ describe('OryAuthorizationGuard batches', () => {
       ]);
     });
 
-    it('should split the tuples of each depth into batches that Keto accepts', async () => {
+    it('should split the tuples of each depth, and assign results that arrive in any order', async () => {
       Object.defineProperty(oryPermissionsService, 'maxBatchCheckSize', { value: 2 });
-      const docs = Array.from({ length: 5 }, (_, index) => `Doc:${index}#update@User:bob`);
-      const spy = mockBatchCheck('0#update', '3#update', '4#update');
+      const conditions = Array.from({ length: 5 }, (_, index) => [
+        `Doc:${index}#update@User:bob`,
+        `Group:${index}#members@User:bob`,
+      ]).flat();
+      const allowed = ['0#update', '3#update', '4#update', '1#members', '2#members'];
+      const spy = mockBatchCheck(...allowed);
+      const respond = spy.getMockImplementation();
+      let delay = 10;
+      spy.mockImplementation(async (...args) => {
+        await new Promise((resolve) => setTimeout(resolve, --delay));
+        return respond?.(...args) as never;
+      });
 
       const { results } = await createGuard({
         resolveMaxDepth: ({ namespace }) => depths[namespace],
-      }).evaluateConditions({ type: 'AND', conditions: ['Group:admin#members@User:bob', ...docs] }, context);
+      }).evaluateConditions({ type: 'AND', conditions }, context);
 
       expect(sentBatches(spy)).toEqual([
-        { maxDepth: 2, tuples: ['admin#members'] },
         { maxDepth: 4, tuples: ['0#update', '1#update'] },
         { maxDepth: 4, tuples: ['2#update', '3#update'] },
         { maxDepth: 4, tuples: ['4#update'] },
+        { maxDepth: 2, tuples: ['0#members', '1#members'] },
+        { maxDepth: 2, tuples: ['2#members', '3#members'] },
+        { maxDepth: 2, tuples: ['4#members'] },
       ]);
-      expect(docs.map((tuple) => results[tuple].allowed)).toEqual([true, false, false, true, true]);
+      expect(conditions.filter((tuple) => results[tuple].allowed)).toEqual(
+        conditions.filter((tuple) => allowed.some((name) => tuple.includes(`:${name}@`))),
+      );
     });
 
-    // At depth 1 Keto returns no children for an object that has some, which
-    // the guard would read as "no relations", and allow.
+    // Applications may replace the service in their tests with an object that does not have the option
+    it.each([10, undefined])('should send at most 10 tuples per batch when the size is %p', async (value) => {
+      if (value === undefined) {
+        Object.defineProperty(oryPermissionsService, 'maxBatchCheckSize', { value });
+      }
+      const spy = mockBatchCheck();
+
+      await createGuard({}).evaluateConditions(
+        { type: 'AND', conditions: Array.from({ length: 12 }, (_, index) => `Doc:${index}#read@User:bob`) },
+        context,
+      );
+
+      expect(sentBatches(spy).map(({ tuples }) => tuples?.length)).toEqual([10, 2]);
+    });
+
+    // Keto reads a depth of 0 or less as "the maximum depth of the server"
+    it.each([0, -1, 1.5, NaN])('should refuse a depth of %p without sending a request', async (depth) => {
+      const batchSpy = mockBatchCheck('1#delete');
+      const checkSpy = jest
+        .spyOn(oryPermissionsService, 'checkPermission')
+        .mockResolvedValue(mockAxiosResponse({ allowed: true }));
+      const guard = createGuard({
+        resolveMaxDepth: () => depth,
+        unauthorizedFactory: (_, error) => error as Error,
+      });
+
+      await expect(guard.evaluateConditions(factory, context)).rejects.toThrow(RangeError);
+      Object.defineProperty(oryPermissionsService, 'supportBatchPermissionCheck', { value: false });
+      await expect(guard.evaluateConditions(factory, context)).rejects.toThrow(RangeError);
+
+      expect(batchSpy).not.toHaveBeenCalled();
+      expect(checkSpy).not.toHaveBeenCalled();
+    });
+
     it('should not apply to expanded relation tuples', async () => {
       const resolveMaxDepth = jest.fn(() => 1);
       const spy = jest
@@ -190,6 +237,37 @@ describe('OryAuthorizationGuard batches', () => {
 
       expect(spy).toHaveBeenCalledWith(expect.objectContaining({ maxDepth: 3 }));
       expect(resolveMaxDepth).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('failures and relation tuples without a subject', () => {
+    const context = {} as ExecutionContext;
+    const createGuard = () => new (OryAuthorizationGuard())(reflector, oryPermissionsService);
+    const leaf = { type: 'leaf', tuple: { namespace: '', object: '', relation: '' } };
+
+    it.each<[string, unknown, boolean]>([
+      ['no relation', { code: 404, status: 'Not Found', message: 'no relation tuple found' }, true],
+      ['relations', { type: 'union', children: [leaf] }, false],
+      ['relations below the maximum depth', leaf, false],
+      ['an empty body', {}, false],
+      ['a body that is not JSON', '<html></html>', false],
+    ])('should handle an expansion that returns %s', async (_, body, allowed) => {
+      jest.spyOn(oryPermissionsService, 'expandPermissions').mockResolvedValue(mockAxiosResponse(body) as never);
+
+      await expect(createGuard().evaluateConditions('Doc:1#owners', context)).resolves.toMatchObject({ allowed });
+    });
+
+    it('should refuse access when an expansion fails', async () => {
+      jest.spyOn(oryPermissionsService, 'expandPermissions').mockRejectedValue(new Error('Keto is down'));
+
+      await expect(createGuard().evaluateConditions('Doc:1#owners', context)).rejects.toThrow('Forbidden');
+    });
+
+    it('should refuse access when a single check fails', async () => {
+      Object.defineProperty(oryPermissionsService, 'supportBatchPermissionCheck', { value: false });
+      jest.spyOn(oryPermissionsService, 'checkPermission').mockRejectedValue(new Error('Keto is down'));
+
+      await expect(createGuard().evaluateConditions('Doc:1#read@User:bob', context)).rejects.toThrow('Forbidden');
     });
   });
 });

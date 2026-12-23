@@ -173,7 +173,7 @@ describe('OryAuthorizationGuard errors and concurrency', () => {
           respond({ results: (batchCheckPermissionBody?.tuples ?? []).map(() => ({ allowed: true })) }),
         );
       jest.spyOn(oryPermissionsService, 'checkPermission').mockImplementation(() => respond({ allowed: true }));
-      jest.spyOn(oryPermissionsService, 'expandPermissions').mockImplementation(() => respond({}));
+      jest.spyOn(oryPermissionsService, 'expandPermissions').mockImplementation(() => respond({ code: 404 }));
       return requests;
     };
 

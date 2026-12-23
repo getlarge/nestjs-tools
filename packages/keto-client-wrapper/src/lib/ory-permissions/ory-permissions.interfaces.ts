@@ -6,7 +6,7 @@ export interface IOryPermissionsModuleOptions extends OryBaseModuleOptions {
   accessToken?: string;
   /**
    * Support batch permission check. Default is false.
-   * Keep in mind that this feature is only supported in an unreleased version of Ory Keto.
+   * It needs a version of Ory Keto that has the batch check endpoint, such as v26.2.0.
    */
   supportBatchPermissionCheck?: boolean;
   /**

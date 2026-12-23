@@ -1,3 +1,13 @@
+## 0.2.15 (2026-12-23)
+
+### 🚀 Features
+
+- support NestJS 12 ([fb84ce1](https://github.com/getlarge/nestjs-tools/commit/fb84ce1))
+
+### 🧱 Updated Dependencies
+
+- Updated keto-client-wrapper to 0.7.2
+
 ## 0.2.14 (2026-12-10)
 
 ### 🧱 Updated Dependencies

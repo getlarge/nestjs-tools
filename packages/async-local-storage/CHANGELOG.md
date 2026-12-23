@@ -1,3 +1,9 @@
+## 0.3.5 (2026-12-23)
+
+### 🚀 Features
+
+- support NestJS 12 ([fb84ce1](https://github.com/getlarge/nestjs-tools/commit/fb84ce1))
+
 ## 0.3.4 (2026-12-10)
 
 This was a version bump only for nestjs-tools-async-local-storage to align it with other projects, there were no code changes.

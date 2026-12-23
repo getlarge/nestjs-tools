@@ -1,3 +1,13 @@
+## 0.3.8 (2026-12-23)
+
+### 🚀 Features
+
+- support NestJS 12 ([fb84ce1](https://github.com/getlarge/nestjs-tools/commit/fb84ce1))
+
+### 🧱 Updated Dependencies
+
+- Updated kratos-client-wrapper to 0.3.2
+
 ## 0.3.7 (2026-12-10)
 
 ### 🧱 Updated Dependencies

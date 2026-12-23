@@ -1,3 +1,17 @@
+## 0.7.2 (2026-12-23)
+
+### 🚀 Features
+
+- support NestJS 12 ([fb84ce1](https://github.com/getlarge/nestjs-tools/commit/fb84ce1))
+
+### 🩹 Fixes
+
+- **keto-client-wrapper:** evaluate every permission check of a route ([e953da7](https://github.com/getlarge/nestjs-tools/commit/e953da7))
+
+### ❤️ Thank You
+
+- LeGreffier @legreffier[bot]
+
 ## 0.7.1 (2026-12-10)
 
 ### 🩹 Fixes

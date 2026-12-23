@@ -3,9 +3,10 @@ import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AxiosHeaders } from 'axios';
+import { of } from 'rxjs';
 
-import { OryBatchPermissionCheckError, OryPermissionDeniedError } from './ory-authorization.errors';
-import { OryAuthorizationGuard, OryAuthorizationGuardOptions } from './ory-authorization.guard';
+import { OryPermissionCheckError, OryPermissionDeniedError } from './ory-authorization.errors';
+import { IAuthorizationGuard, OryAuthorizationGuard, OryAuthorizationGuardOptions } from './ory-authorization.guard';
 import { EnhancedRelationTupleFactory, OryPermissionChecks } from './ory-permission-checks.decorator';
 import { OryPermissionsModuleOptions, OryPermissionsService } from './ory-permissions';
 
@@ -74,10 +75,11 @@ describe('OryAuthorizationGuard errors and concurrency', () => {
       ['no results', undefined],
       ['too few results', [{ allowed: true }]],
       ['too many results', [{ allowed: true }, { allowed: true }, { allowed: true }]],
+      ['results that are not a list', { length: 2, 0: { allowed: true }, 1: { allowed: true } }],
     ])('should refuse a response with %s', async (_, results) => {
       mockResults(results);
 
-      await expect(evaluate()).rejects.toThrow(OryBatchPermissionCheckError);
+      await expect(evaluate()).rejects.toThrow(OryPermissionCheckError);
     });
 
     it.each<[string, unknown]>([
@@ -90,9 +92,24 @@ describe('OryAuthorizationGuard errors and concurrency', () => {
 
       const error = await evaluate().catch((err) => err);
 
-      expect(error).toBeInstanceOf(OryBatchPermissionCheckError);
+      expect(error).toBeInstanceOf(OryPermissionCheckError);
       expect(error.message).toContain(second);
       expect(error.message).not.toContain(first);
+    });
+
+    it('should name the relation tuple of a later batch', async () => {
+      Object.defineProperty(oryPermissionsService, 'maxBatchCheckSize', { value: 1 });
+      jest
+        .spyOn(oryPermissionsService, 'batchCheckPermission')
+        .mockImplementation(async ({ batchCheckPermissionBody } = {}) =>
+          mockAxiosResponse({
+            results: (batchCheckPermissionBody?.tuples ?? []).map(({ object }) =>
+              object === '1' ? { allowed: false, error: 'The request was malformed' } : { allowed: true },
+            ),
+          }),
+        );
+
+      await expect(evaluate()).rejects.toThrow(second);
     });
 
     // Keto denies a single check in this case
@@ -109,6 +126,29 @@ describe('OryAuthorizationGuard errors and concurrency', () => {
       mockResults([{ allowed: true }]);
 
       await expect(evaluate({})).rejects.toThrow('Forbidden');
+    });
+  });
+
+  describe('single check results', () => {
+    beforeEach(() => {
+      Object.defineProperty(oryPermissionsService, 'supportBatchPermissionCheck', { value: false });
+    });
+
+    it.each<[string, unknown]>([
+      ['a value that is not a boolean', { allowed: 'false' }],
+      ['a condition', { allowed: { type: 'OR', conditions: [true] } }],
+      ['an empty body', {}],
+      ['no body', undefined],
+    ])('should refuse %s, and name the relation tuple', async (_, body) => {
+      jest.spyOn(oryPermissionsService, 'checkPermission').mockResolvedValue(mockAxiosResponse(body) as never);
+      const [tuple] = tuples(1);
+
+      const error = await createGuard()
+        .evaluateConditions(tuple, context)
+        .catch((err) => err);
+
+      expect(error).toBeInstanceOf(OryPermissionCheckError);
+      expect(error.message).toContain(tuple);
     });
   });
 
@@ -156,6 +196,25 @@ describe('OryAuthorizationGuard errors and concurrency', () => {
     expect(Object.keys(results)).toEqual([first, second]);
   });
 
+  // Checked by the compiler: these overrides are valid for CanActivate
+  it('should let an application override canActivate without a promise', () => {
+    class SyncGuard extends OryAuthorizationGuard() {
+      override canActivate() {
+        return true;
+      }
+    }
+    class ObservableGuard extends OryAuthorizationGuard() {
+      override canActivate() {
+        return of(true);
+      }
+    }
+    const guards: IAuthorizationGuard[] = [SyncGuard, ObservableGuard].map(
+      (Guard) => new Guard(reflector, oryPermissionsService),
+    );
+
+    expect(guards[0].canActivate(context)).toBe(true);
+  });
+
   describe('maxConcurrentRequests', () => {
     /** Counts the requests in flight, and answers each of them after a tick. */
     const trackRequests = () => {
@@ -197,6 +256,16 @@ describe('OryAuthorizationGuard errors and concurrency', () => {
       });
 
       expect(requests).toEqual({ total, inFlight: 0, peak: 3 });
+    });
+
+    // Applications may replace the service in their tests with an object that does not have the option
+    it('should use the default limit when the service has none', async () => {
+      Object.defineProperty(oryPermissionsService, 'maxConcurrentRequests', { value: undefined });
+      const requests = trackRequests();
+
+      await createGuard().evaluateConditions(allOf(tuples(40)), context);
+
+      expect(requests.peak).toBe(10);
     });
 
     it('should not start more requests after a failure', async () => {

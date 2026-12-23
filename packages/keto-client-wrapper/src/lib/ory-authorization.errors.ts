@@ -10,8 +10,8 @@ export class OryPermissionDeniedError extends Error {
 }
 
 /**
- * The response to a batch permission check has no usable result for at least one relation tuple.
+ * Ory Keto responded, but without a usable result for at least one relation tuple.
  */
-export class OryBatchPermissionCheckError extends Error {
-  override readonly name = 'OryBatchPermissionCheckError';
+export class OryPermissionCheckError extends Error {
+  override readonly name = 'OryPermissionCheckError';
 }

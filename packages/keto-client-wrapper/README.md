@@ -36,7 +36,7 @@ import { Module } from '@nestjs/common';
     }),
     OryPermissionsModule.forRootAsync({
       useFactory: () => ({
-        baseUrl: 'http://localhost:4466',
+        basePath: 'http://localhost:4466',
       }),
     }),
   ],
@@ -73,9 +73,9 @@ export class YourController {
   })
   @UseGuards(
     OryAuthorizationGuard({
-      postCheck(relationTuple, isPermitted) {
-        Logger.log('relationTuple', relationTuple);
-        Logger.log('isPermitted', isPermitted);
+      postCheck({ results, allowed }) {
+        Logger.log('results', results);
+        Logger.log('allowed', allowed);
       },
     }),
   )
@@ -151,8 +151,10 @@ OryAuthorizationGuard({
 `error` is one of:
 
 - `OryPermissionDeniedError`: Keto denied access.
-- `OryBatchPermissionCheckError`: Keto could not check at least one relation tuple of a batch, for example because its relation does not exist in the namespace. The message names the relation tuple.
+- `OryPermissionCheckError`: Keto could not check at least one relation tuple, for example because its relation does not exist in the namespace. The message names the relation tuple.
 - Any other error, such as an `OryError` when the request to Keto failed, or the error of a relation tuple that is not valid.
+
+The guard does not catch the errors thrown by your own functions in `@OryPermissionChecks` or by `postCheck`: NestJS handles them as usual.
 
 ## Development
 

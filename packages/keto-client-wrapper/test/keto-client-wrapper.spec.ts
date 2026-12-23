@@ -282,5 +282,25 @@ describe('Keto client wrapper E2E', () => {
         [`Toy:${object}#owners`]: false,
       });
     });
+
+    it('should not report an owned object as having no owners when maxDepth is too low', async () => {
+      await createOwnerRelation(object, 'Zdenka');
+
+      await expect(evaluate({ maxDepth: 1 }, `Toy:${object}#owners`, 'Toy:unowned#owners')).resolves.toEqual({
+        [`Toy:${object}#owners`]: false,
+        'Toy:unowned#owners': true,
+      });
+    });
+
+    // Documented in the README. If this fails because Keto now denies at depth 2, update the README.
+    it.each([
+      [2, true],
+      [3, false],
+    ])('should show that a low depth can allow a permission that uses "!": depth %p', async (depth, allowed) => {
+      await createOwnerRelation('scooter', 'Zdenka');
+      const steal = 'Toy:scooter#steal@User:Zdenka';
+
+      await expect(evaluate({ resolveMaxDepth: () => depth }, steal)).resolves.toEqual({ [steal]: allowed });
+    });
   });
 });

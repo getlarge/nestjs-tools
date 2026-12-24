@@ -1,3 +1,9 @@
+## 0.2.16 (2026-12-24)
+
+### 🧱 Updated Dependencies
+
+- Updated keto-client-wrapper to 0.7.3
+
 ## 0.2.15 (2026-12-23)
 
 ### 🚀 Features

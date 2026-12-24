@@ -1,3 +1,22 @@
+## 0.7.3 (2026-12-24)
+
+### 🚀 Features
+
+- **keto-client-wrapper:** let applications extend the guard ([c235fdc](https://github.com/getlarge/nestjs-tools/commit/c235fdc))
+- **keto-client-wrapper:** tell a denied permission from a failed check ([3e6b906](https://github.com/getlarge/nestjs-tools/commit/3e6b906))
+- **keto-client-wrapper:** split batch permission checks that Keto refuses ([fb0460b](https://github.com/getlarge/nestjs-tools/commit/fb0460b))
+- **keto-client-wrapper:** set the depth of each permission check ([8164cdf](https://github.com/getlarge/nestjs-tools/commit/8164cdf))
+
+### 🩹 Fixes
+
+- **keto-client-wrapper:** validate the result of single permission checks ([9a6fb26](https://github.com/getlarge/nestjs-tools/commit/9a6fb26))
+- **keto-client-wrapper:** use the default batch size when the service has none ([f6d6487](https://github.com/getlarge/nestjs-tools/commit/f6d6487))
+- **keto-client-wrapper:** refuse access that a low depth would allow ([147d671](https://github.com/getlarge/nestjs-tools/commit/147d671))
+
+### ❤️ Thank You
+
+- LeGreffier @legreffier[bot]
+
 ## 0.7.2 (2026-12-23)
 
 ### 🚀 Features

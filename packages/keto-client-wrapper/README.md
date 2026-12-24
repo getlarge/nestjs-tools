@@ -104,7 +104,7 @@ OryAuthorizationGuard({
 ```
 
 - When it returns `undefined`, the check uses the same depth as without this option.
-- Keto accepts one depth per batch, so the guard sends one batch per depth, in parallel.
+- Keto accepts one depth per batch, so the guard sends separate batches for each depth, in parallel.
 - It must return a positive integer or `undefined`. Keto never goes deeper than its own `limit.max_read_depth`, which is 5 by default.
 - Test the depth of each permission against your own namespaces, both for users who have access and for users who don't. With members stored as subject sets, such as `Group:admin#members@User:bob`, a direct membership needs 2.
 - It does not apply to relation tuples without a subject, such as `Toy:car#owners`, which always use `maxDepth`.
@@ -113,6 +113,20 @@ OryAuthorizationGuard({
 > **Do not lower the depth of a permission that uses `!`**, directly or through another permission. For other permissions, a depth that is too low denies access. With `!`, it can **allow** access that your policy denies: Keto reads "not found within this depth" as "not a member", and `!` turns that into "allowed".
 >
 > For example, with `steal: (ctx) => !this.related.owners.includes(ctx.subject)`, an owner is denied at depth 2, but allowed at depth 1. The same applies to `maxDepth`.
+
+### Set the size of batch permission checks
+
+With `supportBatchPermissionCheck`, the guard checks the relation tuples of a route in batches. Keto refuses a batch with more than `limit.max_batch_check_size` relation tuples, which is 10 by default, so the guard splits larger ones and sends them in parallel.
+
+If you raise the limit in Keto, set `maxBatchCheckSize` to the same value to send fewer requests. If your limit is lower than 10, you must set it:
+
+```ts
+OryPermissionsModule.forRoot({
+  basePath: 'http://localhost:4466',
+  supportBatchPermissionCheck: true,
+  maxBatchCheckSize: 50,
+});
+```
 
 ## Development
 

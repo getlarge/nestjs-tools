@@ -11,6 +11,7 @@ import type { Observable } from 'rxjs';
 
 import { EnhancedRelationTupleFactory, getOryPermissionChecks } from './ory-permission-checks.decorator';
 import { OryPermissionsService } from './ory-permissions';
+import { DEFAULT_MAX_BATCH_CHECK_SIZE } from './ory-permissions/ory-permissions.interfaces';
 
 type EvaluationResult = {
   results: {
@@ -43,7 +44,8 @@ export interface OryAuthorizationGuardOptions {
    *
    * It must be a positive integer: Keto reads 0 or less as its own maximum depth.
    *
-   * Keto accepts one depth per batch: the guard sends one batch per depth.
+   * Keto accepts one depth per batch: the guard sends separate batches for each
+   * depth.
    *
    * It does not apply to relation tuples without a subject (`Toy:car#owners`).
    */
@@ -199,13 +201,20 @@ export const OryAuthorizationGuard = (
       return depth;
     }
 
-    private groupByDepth<T extends { tuple: RelationTuple }>(tuples: T[]): Map<number, T[]> {
+    /** All tuples of a batch have the same depth, and no batch exceeds the size that Keto accepts. */
+    private createBatches<T extends { tuple: RelationTuple }>(tuples: T[]): { maxDepth: number; batch: T[] }[] {
       const groups = new Map<number, T[]>();
       for (const item of tuples) {
         const depth = this.resolveDepth(item.tuple) ?? this.options.maxDepth;
         groups.set(depth, [...(groups.get(depth) ?? []), item]);
       }
-      return groups;
+      const { maxBatchCheckSize = DEFAULT_MAX_BATCH_CHECK_SIZE } = this.oryService;
+      return Array.from(groups).flatMap(([depth, group]) =>
+        Array.from({ length: Math.ceil(group.length / maxBatchCheckSize) }, (_, index) => ({
+          maxDepth: depth,
+          batch: group.slice(index * maxBatchCheckSize, (index + 1) * maxBatchCheckSize),
+        })),
+      );
     }
 
     async evaluateConditions(
@@ -247,14 +256,14 @@ export const OryAuthorizationGuard = (
 
         if (this.oryService.supportBatchPermissionCheck) {
           await Promise.all(
-            Array.from(this.groupByDepth(fullTuples), async ([maxDepth, group]) => {
+            this.createBatches(fullTuples).map(async ({ maxDepth, batch }) => {
               const { data } = await this.oryService.batchCheckPermission({
                 batchCheckPermissionBody: {
-                  tuples: group.map(({ tuple }) => createRelationship(tuple).unwrapOrThrow()),
+                  tuples: batch.map(({ tuple }) => createRelationship(tuple).unwrapOrThrow()),
                 },
                 maxDepth,
               });
-              group.forEach(({ index }, arrayIndex) => {
+              batch.forEach(({ index }, arrayIndex) => {
                 permissionResults[index] = data.results[arrayIndex].allowed;
               });
             }),

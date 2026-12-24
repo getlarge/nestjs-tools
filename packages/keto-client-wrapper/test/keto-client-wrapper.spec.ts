@@ -266,6 +266,15 @@ describe('Keto client wrapper E2E', () => {
       });
     });
 
+    it('should check more relation tuples than Keto accepts in one batch', async () => {
+      const others = Array.from({ length: 24 }, (_, index) => `Toy:unknown-${index}#play@User:${player}`);
+
+      const results = await evaluate({}, ...others, play);
+
+      expect(Object.keys(results)).toHaveLength(25);
+      expect(Object.keys(results).filter((tuple) => results[tuple])).toEqual([play]);
+    });
+
     it('should not report an owned object as having no owners', async () => {
       await createOwnerRelation(object, 'Zdenka');
 

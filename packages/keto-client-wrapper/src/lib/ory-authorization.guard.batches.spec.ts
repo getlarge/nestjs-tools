@@ -161,6 +161,53 @@ describe('OryAuthorizationGuard batches', () => {
       ]);
     });
 
+    it('should split the tuples of each depth, and assign results that arrive in any order', async () => {
+      Object.defineProperty(oryPermissionsService, 'maxBatchCheckSize', { value: 2 });
+      const conditions = Array.from({ length: 5 }, (_, index) => [
+        `Doc:${index}#update@User:bob`,
+        `Group:${index}#members@User:bob`,
+      ]).flat();
+      const allowed = ['0#update', '3#update', '4#update', '1#members', '2#members'];
+      const spy = mockBatchCheck(...allowed);
+      const respond = spy.getMockImplementation();
+      let delay = 10;
+      spy.mockImplementation(async (...args) => {
+        await new Promise((resolve) => setTimeout(resolve, --delay));
+        return respond?.(...args) as never;
+      });
+
+      const { results } = await createGuard({
+        resolveMaxDepth: ({ namespace }) => depths[namespace],
+      }).evaluateConditions({ type: 'AND', conditions }, context);
+
+      expect(sentBatches(spy)).toEqual([
+        { maxDepth: 4, tuples: ['0#update', '1#update'] },
+        { maxDepth: 4, tuples: ['2#update', '3#update'] },
+        { maxDepth: 4, tuples: ['4#update'] },
+        { maxDepth: 2, tuples: ['0#members', '1#members'] },
+        { maxDepth: 2, tuples: ['2#members', '3#members'] },
+        { maxDepth: 2, tuples: ['4#members'] },
+      ]);
+      expect(conditions.filter((tuple) => results[tuple].allowed)).toEqual(
+        conditions.filter((tuple) => allowed.some((name) => tuple.includes(`:${name}@`))),
+      );
+    });
+
+    // Applications may replace the service in their tests with an object that does not have the option
+    it.each([10, undefined])('should send at most 10 tuples per batch when the size is %p', async (value) => {
+      if (value === undefined) {
+        Object.defineProperty(oryPermissionsService, 'maxBatchCheckSize', { value });
+      }
+      const spy = mockBatchCheck();
+
+      await createGuard({}).evaluateConditions(
+        { type: 'AND', conditions: Array.from({ length: 12 }, (_, index) => `Doc:${index}#read@User:bob`) },
+        context,
+      );
+
+      expect(sentBatches(spy).map(({ tuples }) => tuples?.length)).toEqual([10, 2]);
+    });
+
     // Keto reads a depth of 0 or less as "the maximum depth of the server"
     it.each([0, -1, 1.5, NaN])('should refuse a depth of %p without sending a request', async (depth) => {
       const batchSpy = mockBatchCheck('1#delete');

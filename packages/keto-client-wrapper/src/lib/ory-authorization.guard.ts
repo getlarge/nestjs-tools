@@ -6,14 +6,18 @@ import {
 } from '@getlarge/keto-relations-parser';
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, mixin, Type } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { PermissionApiExpandPermissionsRequest } from '@ory/client';
-import type { Observable } from 'rxjs';
+import type { CheckPermissionResultWithError, PermissionApiExpandPermissionsRequest } from '@ory/client';
+import { from, lastValueFrom, mergeMap } from 'rxjs';
 
+import { OryPermissionCheckError, OryPermissionDeniedError } from './ory-authorization.errors';
 import { EnhancedRelationTupleFactory, getOryPermissionChecks } from './ory-permission-checks.decorator';
 import { OryPermissionsService } from './ory-permissions';
-import { DEFAULT_MAX_BATCH_CHECK_SIZE } from './ory-permissions/ory-permissions.interfaces';
+import {
+  DEFAULT_MAX_BATCH_CHECK_SIZE,
+  DEFAULT_MAX_CONCURRENT_REQUESTS,
+} from './ory-permissions/ory-permissions.interfaces';
 
-type EvaluationResult = {
+export type EvaluationResult = {
   results: {
     [tuple: string]: {
       allowed: boolean;
@@ -51,6 +55,16 @@ export interface OryAuthorizationGuardOptions {
    */
   resolveMaxDepth?: (tuple: RelationTuple) => number | undefined;
   postCheck?: (this: IAuthorizationGuard, result: EvaluationResult) => void;
+  /**
+   * Creates the error that the guard throws. Default is a `ForbiddenException`, whatever the reason.
+   * It does not receive the errors thrown by the functions given to `@OryPermissionChecks` or by `postCheck`:
+   * the guard does not catch them.
+   *
+   * `error` tells the reasons apart:
+   * - `OryPermissionDeniedError`: Ory Keto denied access.
+   * - `OryPermissionCheckError`: Ory Keto could not check at least one relation tuple.
+   * - Any other error, for example `OryError` when the request to Ory Keto failed.
+   */
   unauthorizedFactory: (this: IAuthorizationGuard, ctx: ExecutionContext, error: unknown) => Error;
 }
 
@@ -64,14 +78,10 @@ export type NestedCondition = {
 
 export type EnhancedNestedCondition = boolean | NestedCondition;
 
-export abstract class IAuthorizationGuard implements CanActivate {
-  abstract options: OryAuthorizationGuardOptions;
-  abstract canActivate(context: ExecutionContext): boolean | Promise<boolean> | Observable<boolean>;
-
-  abstract evaluateConditions(
-    factory: EnhancedRelationTupleFactory,
-    context: ExecutionContext,
-  ): Promise<EvaluationResult>;
+/** An interface, and not an abstract class, so that applications can extend the guard and call `super`. */
+export interface IAuthorizationGuard extends CanActivate {
+  options: OryAuthorizationGuardOptions;
+  evaluateConditions(factory: EnhancedRelationTupleFactory, context: ExecutionContext): Promise<EvaluationResult>;
 }
 
 const defaultOptions: OryAuthorizationGuardOptions = {
@@ -81,11 +91,39 @@ const defaultOptions: OryAuthorizationGuardOptions = {
   maxDepth: 3,
 };
 
+/**
+ * For a relation tuple with an unknown namespace, a batch check returns this error, and a single check a denial.
+ * This applies to namespaces defined in the Ory Permission Language.
+ */
+const KETO_NOT_FOUND = 'The requested resource could not be found';
+
+const isUsableResult = (result?: CheckPermissionResultWithError): boolean =>
+  typeof result?.allowed === 'boolean' && (!result.error || (!result.allowed && result.error === KETO_NOT_FOUND));
+
+/** A batch check responds with 200 even when it could not check some of its relation tuples. */
+function assertBatchResults(
+  results: CheckPermissionResultWithError[] | undefined,
+  relations: string[],
+): asserts results is CheckPermissionResultWithError[] {
+  if (!Array.isArray(results) || results.length !== relations.length) {
+    const received = Array.isArray(results) ? results.length : 'no list';
+    throw new OryPermissionCheckError(
+      `Expected ${relations.length} results from the batch permission check, received ${received}`,
+    );
+  }
+  const index = results.findIndex((result) => !isUsableResult(result));
+  if (index !== -1) {
+    throw new OryPermissionCheckError(
+      `Could not check ${relations[index]}: ${results[index]?.error ?? 'invalid result'}`,
+    );
+  }
+}
+
 export const OryAuthorizationGuard = (
   options: Partial<OryAuthorizationGuardOptions> = {},
 ): Type<IAuthorizationGuard> => {
   @Injectable()
-  class AuthorizationGuard implements CanActivate {
+  class AuthorizationGuard implements IAuthorizationGuard {
     constructor(
       readonly reflector: Reflector,
       readonly oryService: OryPermissionsService,
@@ -217,6 +255,14 @@ export const OryAuthorizationGuard = (
       );
     }
 
+    /** Stops at the first error: the requests that have not started are not sent, the others are not cancelled. */
+    private async forEachConcurrently<T>(items: T[], callback: (item: T) => Promise<void>): Promise<void> {
+      const { maxConcurrentRequests = DEFAULT_MAX_CONCURRENT_REQUESTS } = this.oryService;
+      await lastValueFrom(from(items).pipe(mergeMap(callback, maxConcurrentRequests)), {
+        defaultValue: undefined,
+      });
+    }
+
     async evaluateConditions(
       factory: EnhancedRelationTupleFactory,
       context: ExecutionContext,
@@ -238,7 +284,7 @@ export const OryAuthorizationGuard = (
       const permissionResults: boolean[] = new Array(flattenedConditions.length).fill(false);
 
       try {
-        for (const { tuple, index } of partialTuples) {
+        await this.forEachConcurrently(partialTuples, async ({ tuple, index }) => {
           /**
            * !experimental and counter-inituitive: to use with care
            * We check that this resolves to no children, meaning that the object has no relations with any subject => it is public
@@ -252,32 +298,38 @@ export const OryAuthorizationGuard = (
            * a response without children can also mean that the relations are below the maximum depth.
            **/
           permissionResults[index] = (data as { code?: number }).code === 404;
-        }
+        });
 
         if (this.oryService.supportBatchPermissionCheck) {
-          await Promise.all(
-            this.createBatches(fullTuples).map(async ({ maxDepth, batch }) => {
-              const { data } = await this.oryService.batchCheckPermission({
-                batchCheckPermissionBody: {
-                  tuples: batch.map(({ tuple }) => createRelationship(tuple).unwrapOrThrow()),
-                },
-                maxDepth,
-              });
-              batch.forEach(({ index }, arrayIndex) => {
-                permissionResults[index] = data.results[arrayIndex].allowed;
-              });
-            }),
-          );
+          await this.forEachConcurrently(this.createBatches(fullTuples), async ({ maxDepth, batch }) => {
+            const { data } = await this.oryService.batchCheckPermission({
+              batchCheckPermissionBody: {
+                tuples: batch.map(({ tuple }) => createRelationship(tuple).unwrapOrThrow()),
+              },
+              maxDepth,
+            });
+            const results: CheckPermissionResultWithError[] | undefined = data.results;
+            assertBatchResults(
+              results,
+              batch.map(({ index }) => flattenedConditions[index].relation),
+            );
+            batch.forEach(({ index }, arrayIndex) => {
+              permissionResults[index] = results[arrayIndex].allowed;
+            });
+          });
         } else {
-          await Promise.all(
-            fullTuples.map(async ({ tuple, index }) => {
-              const { data } = await this.oryService.checkPermission({
-                ...createPermissionCheckQuery(tuple).unwrapOrThrow(),
-                maxDepth: this.resolveDepth(tuple),
-              });
-              permissionResults[index] = data.allowed;
-            }),
-          );
+          await this.forEachConcurrently(fullTuples, async ({ tuple, index }) => {
+            const { data } = await this.oryService.checkPermission({
+              ...createPermissionCheckQuery(tuple).unwrapOrThrow(),
+              maxDepth: this.resolveDepth(tuple),
+            });
+            if (typeof data?.allowed !== 'boolean') {
+              throw new OryPermissionCheckError(
+                `Could not check ${flattenedConditions[index].relation}: invalid result`,
+              );
+            }
+            permissionResults[index] = data.allowed;
+          });
         }
 
         const evaluationResult = this.constructEvaluationResult(
@@ -308,7 +360,7 @@ export const OryAuthorizationGuard = (
           postCheck.bind(this)(evaluation);
         }
         if (!evaluation.allowed) {
-          throw unauthorizedFactory.bind(this)(context, new Error(`Unauthorized access`));
+          throw unauthorizedFactory.bind(this)(context, new OryPermissionDeniedError());
         }
       }
       return true;

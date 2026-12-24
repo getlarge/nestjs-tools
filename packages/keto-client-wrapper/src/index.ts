@@ -1,4 +1,10 @@
-export { OryAuthorizationGuard, type OryAuthorizationGuardOptions } from './lib/ory-authorization.guard';
+export { OryPermissionCheckError, OryPermissionDeniedError } from './lib/ory-authorization.errors';
+export {
+  type EvaluationResult,
+  type IAuthorizationGuard,
+  OryAuthorizationGuard,
+  type OryAuthorizationGuardOptions,
+} from './lib/ory-authorization.guard';
 export {
   type EnhancedRelationTupleFactory,
   getOryPermissionChecks,

@@ -36,7 +36,7 @@ import { Module } from '@nestjs/common';
     }),
     OryPermissionsModule.forRootAsync({
       useFactory: () => ({
-        baseUrl: 'http://localhost:4466',
+        basePath: 'http://localhost:4466',
       }),
     }),
   ],
@@ -73,9 +73,9 @@ export class YourController {
   })
   @UseGuards(
     OryAuthorizationGuard({
-      postCheck(relationTuple, isPermitted) {
-        Logger.log('relationTuple', relationTuple);
-        Logger.log('isPermitted', isPermitted);
+      postCheck({ results, allowed }) {
+        Logger.log('results', results);
+        Logger.log('allowed', allowed);
       },
     }),
   )
@@ -116,7 +116,7 @@ OryAuthorizationGuard({
 
 ### Set the size of batch permission checks
 
-With `supportBatchPermissionCheck`, the guard checks the relation tuples of a route in batches. Keto refuses a batch with more than `limit.max_batch_check_size` relation tuples, which is 10 by default, so the guard splits larger ones and sends them in parallel.
+With `supportBatchPermissionCheck`, the guard checks the relation tuples of a route in batches. Keto refuses a batch with more than `limit.max_batch_check_size` relation tuples, which is 10 by default, so the guard splits larger ones.
 
 If you raise the limit in Keto, set `maxBatchCheckSize` to the same value to send fewer requests. If your limit is lower than 10, you must set it:
 
@@ -127,6 +127,34 @@ OryPermissionsModule.forRoot({
   maxBatchCheckSize: 50,
 });
 ```
+
+### Limit the requests to Keto
+
+The guard keeps at most 10 requests to Keto in flight for one incoming request: batches, single checks, or expansions of relation tuples without a subject. Set `maxConcurrentRequests` in the options of `OryPermissionsModule` to change this limit.
+
+### Tell a denied permission from a failed check
+
+By default, the guard throws a `ForbiddenException` whether Keto denies access or cannot be reached. Use `unauthorizedFactory` to respond differently:
+
+```ts
+OryAuthorizationGuard({
+  unauthorizedFactory(ctx, error) {
+    if (error instanceof OryPermissionDeniedError) {
+      return new ForbiddenException();
+    }
+    Logger.error(error);
+    return new ServiceUnavailableException();
+  },
+});
+```
+
+`error` is one of:
+
+- `OryPermissionDeniedError`: Keto denied access.
+- `OryPermissionCheckError`: Keto could not check at least one relation tuple, for example because its relation does not exist in the namespace. The message names the relation tuple.
+- Any other error, such as an `OryError` when the request to Keto failed, or the error of a relation tuple that is not valid.
+
+The guard does not catch the errors thrown by your own functions in `@OryPermissionChecks` or by `postCheck`: NestJS handles them as usual.
 
 ## Development
 

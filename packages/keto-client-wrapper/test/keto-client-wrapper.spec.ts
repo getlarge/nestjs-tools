@@ -275,6 +275,23 @@ describe('Keto client wrapper E2E', () => {
       expect(Object.keys(results).filter((tuple) => results[tuple])).toEqual([play]);
     });
 
+    it('should pass on an error that Keto reports for one relation tuple of a batch', async () => {
+      const unknownRelation = `Toy:${object}#unknown@User:${player}`;
+
+      await expect(
+        evaluate({ unauthorizedFactory: (_, error) => error as Error }, play, unknownRelation),
+      ).rejects.toThrow(unknownRelation);
+    });
+
+    it('should deny a relation tuple whose namespace does not exist', async () => {
+      const unknownNamespace = `Unknown:${object}#play@User:${player}`;
+
+      await expect(evaluate({}, play, unknownNamespace)).resolves.toEqual({
+        [play]: true,
+        [unknownNamespace]: false,
+      });
+    });
+
     it('should not report an owned object as having no owners', async () => {
       await createOwnerRelation(object, 'Zdenka');
 

@@ -15,21 +15,29 @@ export interface IOryPermissionsModuleOptions extends OryBaseModuleOptions {
    * Default is 10, as in Ory Keto.
    */
   maxBatchCheckSize?: number;
+  /**
+   * Maximum number of requests to Ory Keto that the guard keeps in flight for one incoming request.
+   * Default is 10.
+   */
+  maxConcurrentRequests?: number;
 }
 
 export const DEFAULT_MAX_BATCH_CHECK_SIZE = 10;
+export const DEFAULT_MAX_CONCURRENT_REQUESTS = 10;
 
 export class OryPermissionsModuleOptions extends OryBaseModuleOptions implements IOryPermissionsModuleOptions {
   basePath: string;
   accessToken?: string;
   supportBatchPermissionCheck: boolean;
   maxBatchCheckSize?: number;
+  maxConcurrentRequests?: number;
   constructor(options: IOryPermissionsModuleOptions) {
     super(options);
     this.basePath = options.basePath;
     this.accessToken = options.accessToken;
     this.supportBatchPermissionCheck = options.supportBatchPermissionCheck ?? false;
     this.maxBatchCheckSize = options.maxBatchCheckSize;
+    this.maxConcurrentRequests = options.maxConcurrentRequests;
   }
 }
 

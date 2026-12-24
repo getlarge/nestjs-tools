@@ -4,12 +4,14 @@ import {
   RelationTupleBuilder,
   relationTupleBuilder,
 } from '@getlarge/keto-relations-parser';
-import { INestApplication } from '@nestjs/common';
+import { ExecutionContext, INestApplication } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import request from 'supertest';
 
+import { OryAuthorizationGuard, OryAuthorizationGuardOptions } from '../src/lib/ory-authorization.guard';
 import { OryPermissionsService } from '../src/lib/ory-permissions';
 import { OryPermissionsModule } from '../src/lib/ory-permissions/ory-permissions.module';
 import { OryRelationshipsModule } from '../src/lib/ory-relationships/ory-relationships.module';
@@ -222,6 +224,74 @@ describe('Keto client wrapper E2E', () => {
         'x-current-user-id': subjectObject,
       });
       expect(body).toEqual({ message: 'OK' });
+    });
+  });
+
+  describe('OryAuthorizationGuard resolveMaxDepth', () => {
+    const object = 'kite';
+    const player = 'Ludmila';
+    const play = `Toy:${object}#play@User:${player}`;
+    const membership = `Group:admin#members@User:${player}`;
+
+    const evaluate = async (
+      options: Partial<OryAuthorizationGuardOptions>,
+      ...conditions: string[]
+    ): Promise<Record<string, boolean>> => {
+      const guard = new (OryAuthorizationGuard(options))(new Reflector(), oryPermissionService);
+      const { results } = await guard.evaluateConditions({ type: 'OR', conditions }, {} as ExecutionContext);
+      return Object.fromEntries(Object.entries(results).map(([tuple, { allowed }]) => [tuple, allowed]));
+    };
+
+    beforeEach(async () => {
+      await createAdminRelation(player);
+      await createPuppetmasterRelation(object);
+    });
+
+    it('should check each relation tuple at its own depth', async () => {
+      const resolveMaxDepth: OryAuthorizationGuardOptions['resolveMaxDepth'] = ({ namespace }) =>
+        namespace === 'Group' ? 2 : 3;
+
+      await expect(evaluate({ resolveMaxDepth }, play, membership)).resolves.toEqual({
+        [play]: true,
+        [membership]: true,
+      });
+    });
+
+    it('should deny only the relation tuple whose depth is too low', async () => {
+      const resolveMaxDepth: OryAuthorizationGuardOptions['resolveMaxDepth'] = () => 2;
+
+      await expect(evaluate({ resolveMaxDepth }, play, membership)).resolves.toEqual({
+        [play]: false,
+        [membership]: true,
+      });
+    });
+
+    it('should not report an owned object as having no owners', async () => {
+      await createOwnerRelation(object, 'Zdenka');
+
+      await expect(evaluate({ resolveMaxDepth: () => 1 }, `Toy:${object}#owners`)).resolves.toEqual({
+        [`Toy:${object}#owners`]: false,
+      });
+    });
+
+    it('should not report an owned object as having no owners when maxDepth is too low', async () => {
+      await createOwnerRelation(object, 'Zdenka');
+
+      await expect(evaluate({ maxDepth: 1 }, `Toy:${object}#owners`, 'Toy:unowned#owners')).resolves.toEqual({
+        [`Toy:${object}#owners`]: false,
+        'Toy:unowned#owners': true,
+      });
+    });
+
+    // Documented in the README. If this fails because Keto now denies at depth 2, update the README.
+    it.each([
+      [2, true],
+      [3, false],
+    ])('should show that a low depth can allow a permission that uses "!": depth %p', async (depth, allowed) => {
+      await createOwnerRelation('scooter', 'Zdenka');
+      const steal = 'Toy:scooter#steal@User:Zdenka';
+
+      await expect(evaluate({ resolveMaxDepth: () => depth }, steal)).resolves.toEqual({ [steal]: allowed });
     });
   });
 });

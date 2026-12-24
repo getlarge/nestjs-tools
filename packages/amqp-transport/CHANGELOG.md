@@ -1,3 +1,13 @@
+## 0.7.5 (2026-12-23)
+
+### 🚀 Features
+
+- support NestJS 12 ([fb84ce1](https://github.com/getlarge/nestjs-tools/commit/fb84ce1))
+
+### 🩹 Fixes
+
+- **nestjs-tools-amqp-transport:** stop crashing on a reply rejected during shutdown ([5717e25](https://github.com/getlarge/nestjs-tools/commit/5717e25))
+
 ## 0.7.4 (2026-12-10)
 
 ### 🧱 Updated Dependencies

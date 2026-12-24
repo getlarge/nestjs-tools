@@ -1,3 +1,9 @@
+## 0.4.2 (2026-12-23)
+
+### 🚀 Features
+
+- support NestJS 12 ([fb84ce1](https://github.com/getlarge/nestjs-tools/commit/fb84ce1))
+
 ## 0.4.1 (2026-12-10)
 
 ### 🩹 Fixes

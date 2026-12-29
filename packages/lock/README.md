@@ -10,6 +10,8 @@ It is based on [redlock-universal](https://www.npmjs.com/package/redlock-univers
 
 ## Installation
 
+The lock package supports ioredis 5.3.2 and later in the 5.x series, and ioredis 6.x.
+
 ```bash
 npm install --save @getlarge/nestjs-tools-lock ioredis
 ```

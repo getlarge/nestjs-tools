@@ -34,6 +34,7 @@ import {
   RQM_NO_MESSAGE_HANDLER,
 } from './amqp.constants';
 import { AmqpOptions } from './amqp.interfaces';
+import type { RmqListenerTarget } from './amqp-events';
 import { AmqpRecordConsumerDeserializer, AmqpRecordSerializer } from './amqp-record.serializer';
 
 // @nestjs/microservices declares RmqStatus as an ambient const enum, whose members cannot be
@@ -147,7 +148,8 @@ export class AmqpServer extends Server<RmqEvents, RmqStatus> implements CustomTr
 
     this.registerConnectListener();
     this.registerDisconnectListener();
-    this.pendingEventListeners.forEach(({ event, callback }) => this.server?.on(event, callback));
+    const emitter: RmqListenerTarget = server;
+    this.pendingEventListeners.forEach(({ event, callback }) => emitter.on(event, callback));
     this.pendingEventListeners = [];
 
     const connectFailedEvent = 'connectFailed';
@@ -349,7 +351,8 @@ export class AmqpServer extends Server<RmqEvents, RmqStatus> implements CustomTr
     EventCallback extends RmqEvents[EventKey] = RmqEvents[EventKey],
   >(event: EventKey, callback: EventCallback) {
     if (this.server) {
-      this.server.addListener(event, callback);
+      const emitter: RmqListenerTarget = this.server;
+      emitter.addListener(event, callback);
     } else {
       this.pendingEventListeners.push({ event, callback });
     }

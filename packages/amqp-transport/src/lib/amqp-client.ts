@@ -28,6 +28,7 @@ import { first, map, retryWhen, scan, skip, switchMap } from 'rxjs/operators';
 
 import { AMQP_DEFAULT_EXCHANGE_OPTIONS, AMQP_DEFAULT_EXCHANGE_TYPE } from './amqp.constants';
 import { AmqpOptions, RmqEvents, RmqStatus } from './amqp.interfaces';
+import type { RmqListenerTarget } from './amqp-events';
 import { AmqpRecordSerializer } from './amqp-record.serializer';
 
 export interface ConsumeMessageEvent extends EventHandlers {
@@ -121,7 +122,8 @@ export class AmqpClient extends ClientProxy<RmqEvents, string> {
     this.registerErrorListener(this.client);
     this.registerDisconnectListener(this.client);
     this.registerConnectListener(this.client);
-    this.pendingEventListeners.forEach(({ event, callback }) => this.client?.on(event, callback));
+    const emitter: RmqListenerTarget = this.client;
+    this.pendingEventListeners.forEach(({ event, callback }) => emitter.on(event, callback));
     this.pendingEventListeners = [];
 
     this.responseEmitter = new TypedEventEmitter();
@@ -303,7 +305,8 @@ export class AmqpClient extends ClientProxy<RmqEvents, string> {
     EventCallback extends RmqEvents[EventKey] = RmqEvents[EventKey],
   >(event: EventKey, callback: EventCallback) {
     if (this.client) {
-      this.client.addListener(event, callback);
+      const emitter: RmqListenerTarget = this.client;
+      emitter.addListener(event, callback);
     } else {
       this.pendingEventListeners.push({ event, callback });
     }

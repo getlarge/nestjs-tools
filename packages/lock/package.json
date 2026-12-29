@@ -43,6 +43,6 @@
   },
   "peerDependencies": {
     "@nestjs/common": "^10 || ^11 || ^12",
-    "ioredis": "^5.3.2"
+    "ioredis": "^5.3.2 || ^6.0.0"
   }
 }

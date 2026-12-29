@@ -42,8 +42,8 @@
   "peerDependencies": {
     "@nestjs/common": "^11 || ^12",
     "@nestjs/microservices": "^11 || ^12",
-    "amqp-connection-manager": "4",
-    "amqplib": ">=0.10.7",
+    "amqp-connection-manager": "4 || ~5.0.1",
+    "amqplib": "^0.10.7 || 1 || 2",
     "promise-breaker": "6.0.0",
     "rxjs": "7"
   }

@@ -10,7 +10,7 @@ import { RMQ_URL } from './dummy.constants';
 const options = {
   urls: [RMQ_URL],
   queue: `reconnect-${randomUUID()}`,
-  queueOptions: { durable: false, expires: 60_000 },
+  queueOptions: { durable: true, expires: 60_000 },
   noAck: true,
 };
 

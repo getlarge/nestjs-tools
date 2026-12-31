@@ -1,3 +1,7 @@
+## 0.3.3 (2026-12-31)
+
+This was a version bump only for kratos-client-wrapper to align it with other projects, there were no code changes.
+
 ## 0.3.2 (2026-12-23)
 
 ### 🚀 Features

@@ -1,3 +1,17 @@
+## 0.7.6 (2026-12-31)
+
+### 🩹 Fixes
+
+- **amqp-transport:** support amqp-connection-manager 5 ([e2bb362](https://github.com/getlarge/nestjs-tools/commit/e2bb362))
+
+### 🧱 Updated Dependencies
+
+- Updated typed-event-emitter to 0.2.5
+
+### ❤️ Thank You
+
+- getlarge
+
 ## 0.7.5 (2026-12-23)
 
 ### 🚀 Features

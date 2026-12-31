@@ -1,3 +1,10 @@
+## 0.2.17 (2026-12-31)
+
+### 🧱 Updated Dependencies
+
+- Updated keto-relations-parser to 0.0.15
+- Updated keto-client-wrapper to 0.7.4
+
 ## 0.2.16 (2026-12-24)
 
 ### 🧱 Updated Dependencies

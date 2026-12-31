@@ -1,3 +1,9 @@
+## 0.15.11 (2026-12-31)
+
+### 🧱 Updated Dependencies
+
+- Updated typed-event-emitter to 0.2.5
+
 ## 0.15.10 (2026-12-10)
 
 ### 🧱 Updated Dependencies

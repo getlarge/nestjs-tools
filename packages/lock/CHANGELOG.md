@@ -1,3 +1,13 @@
+## 2.1.1 (2026-12-31)
+
+### 🚀 Features
+
+- **lock:** support ioredis 6 ([965a6b1](https://github.com/getlarge/nestjs-tools/commit/965a6b1))
+
+### ❤️ Thank You
+
+- getlarge
+
 ## 2.1.0 (2026-12-23)
 
 ### 🚀 Features

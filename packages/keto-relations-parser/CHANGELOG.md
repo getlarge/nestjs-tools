@@ -1,3 +1,7 @@
+## 0.0.15 (2026-12-31)
+
+This was a version bump only for keto-relations-parser to align it with other projects, there were no code changes.
+
 ## 0.0.14 (2026-12-10)
 
 ### 🩹 Fixes

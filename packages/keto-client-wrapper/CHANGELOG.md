@@ -1,3 +1,9 @@
+## 0.7.4 (2026-12-31)
+
+### 🧱 Updated Dependencies
+
+- Updated keto-relations-parser to 0.0.15
+
 ## 0.7.3 (2026-12-24)
 
 ### 🚀 Features

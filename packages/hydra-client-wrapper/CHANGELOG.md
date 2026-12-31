@@ -1,3 +1,7 @@
+## 0.4.3 (2026-12-31)
+
+This was a version bump only for hydra-client-wrapper to align it with other projects, there were no code changes.
+
 ## 0.4.2 (2026-12-23)
 
 ### 🚀 Features
